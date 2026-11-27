@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #ffffff;
+  --accent-primary: #16803c;
+  --accent-primary-hover: #126930;
+  --bg-accent-light: #eaf6ec;
+  --text-primary: #17211b;
+  --text-secondary: #64748b;
+  --border-default: #e5e7eb;
+}
+
+html,
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  border-radius: 12px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #16803c;
+  outline-offset: 2px;
+}
