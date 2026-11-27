@@ -68,7 +68,24 @@
 
 ---
 
-## 6. MVP Readiness Status
+## 6. PWA & Codex Simplified Employer Verification (Pass 2)
 
-**Status: READY FOR LOCAL DEMO / CONTROLLED DELHI PILOT VALIDATION (Demo Mode)**  
-**Production Cloud Status: CONDITIONAL** (requires wiring live Supabase credentials + Supabase repository adapter + completing `UI-007` and `UI-008` for full Hindi parity).
+| Check | Result | Details |
+| --- | --- | --- |
+| Manifest (`GET /manifest.json`) | **PASS** | HTTP `200`, `Content-Type: application/manifest+json`, `name: "WorkNow"`, `display: "standalone"`, `#16803C` / `#FFFFFF`. |
+| PNG Icons (Standard, Maskable & Apple Touch) | **PASS** | All 5 PNG icons (`192`, `512`, `maskable-192`, `maskable-512`, `apple-touch-icon 180`) returned HTTP `200` `image/png`. |
+| Service Worker Script (`GET /sw.js`) | **PASS** | HTTP `200`, `application/javascript`, `Cache-Control: no-cache, no-store, must-revalidate`, `Service-Worker-Allowed: /`. Source verified: static-only cache (`worknow-static-v1`), network-only `/api/*` with `503 no-store` offline JSON fallback. |
+| Offline Screen (`GET /offline`) | **PASS** | Verified in browser in both English (`You are offline`) and Hindi (`इंटरनेट कनेक्शन नहीं है`) with zero console errors. |
+| Codex Simplified Employer Routes (`/employer`, `/employer/workers`, `/employer/activity`, `/employer/profile`) | **PASS** | Verified on Desktop (`1280x800`) and Mobile (`390x844`): `0` console errors, `0` broken links, `0` horizontal overflow, Hindi/English toggle verified on `/employer/workers`. |
+| Runtime `navigator.serviceWorker` & Real-Phone Install Prompt | **UNTESTED** | Browser QA sandbox disables `page.evaluate()` and requires live HTTPS origin for real Android/iOS installation. Must be verified directly on the deployed HTTPS URL. |
+
+---
+
+## 7. MVP Readiness Status
+
+**Status: READY FOR PRIVATE GITHUB PUSH & HTTPS DEPLOYMENT (Free Tier)**  
+- **Local Demo & PWA Assets:** Verified (`tsc` 0 errors, `12/12` Vitest, `16/16` live HTTP RBAC/onboarding/dispute checks, `38/38` Next.js production routes built, serverless `/tmp` fallback added in `store.ts`).
+- **Remaining Blockers for Live Phone Testing:**
+  1. GitHub CLI / account sign-in needed to create the private GitHub repository and push.
+  2. Free HTTPS host connection (Vercel or Netlify) needed to deploy and obtain the public HTTPS URL for Android/iPhone PWA installation.
+  3. *(Optional for permanent multi-device persistence)* Live Supabase credentials + Supabase repository adapter (currently Demo Mode stores data in `/tmp` on serverless containers, which resets across cold starts).

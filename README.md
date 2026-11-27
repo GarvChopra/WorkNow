@@ -55,5 +55,30 @@ When Supabase environment variables are not configured, WorkNow automatically ru
 - `npm run typecheck` — TypeScript strict check
 - `npm run test` — Run Vitest unit & domain tests
 
+## Installing WorkNow as a Mobile App (PWA)
+
+Once deployed on an HTTPS URL (e.g. Vercel):
+
+### Android (Chrome / Edge)
+1. Open the deployed HTTPS URL in **Google Chrome**.
+2. Tap the **Install App** banner at the top of the screen (or tap the browser menu `⋮` → **Add to Home screen** / **Install app**).
+3. Tap **Install**. WorkNow opens fullscreen in standalone mode with its green icon.
+
+### iPhone / iPad (Safari)
+1. Open the deployed HTTPS URL in **Safari**.
+2. Tap the **Share** button (square with upward arrow) at the bottom bar.
+3. Scroll down and tap **Add to Home Screen**, then tap **Add**.
+4. Launch **WorkNow** from your home screen in standalone mode.
+
+> **Offline & Privacy Guarantee:** The service worker (`public/sw.js`) caches only static UI assets and the `/offline` screen. It **never** caches `/api/*`, authentication sessions, or live job availability.
+
+## Deploying Free on Vercel (HTTPS)
+1. Push this repository to a private GitHub repository.
+2. Import the repository in [vercel.com](https://vercel.com) (Hobby free tier) — Next.js 15 is auto-detected.
+3. Set environment variables:
+   - `NEXT_PUBLIC_APP_MODE=demo` (or `supabase` once Supabase credentials are configured)
+   - `WORKNOW_SESSION_SECRET=<random-32-char-secret>`
+4. Deploy. HTTPS, `/manifest.json`, `/sw.js`, and `/offline` work automatically.
+
 ## Multi-Agent Workflow
-See `AGENTS.md`, `ARCHITECTURE.md`, `API_CONTRACTS.md`, `DESIGN_SYSTEM.md`, `TASKS.md`, and `HANDOFF.md` for shared engineering and UI handoff guidelines.
+See `AGENTS.md`, `PROJECT.md`, `CONTRACTS.md`, `HANDOFF.md`, and `QA_REPORT.md` for shared engineering, QA, and UI handoff guidelines.

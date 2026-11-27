@@ -1,10 +1,23 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import type { AppDatabase } from "@/types/domain";
 import { createInitialSeedDatabase } from "@/lib/db/seedData";
 
-const DATA_DIR = path.join(process.cwd(), ".worknow-data");
+function resolveDataDir(): string {
+  if (process.env.WORKNOW_DATA_DIR) {
+    return process.env.WORKNOW_DATA_DIR;
+  }
+  // Serverless platforms (Vercel, Netlify, AWS Lambda) have read-only project roots;
+  // use os.tmpdir() so Demo Mode stays functional on HTTPS preview/staging deployments.
+  if (process.env.VERCEL || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return path.join(os.tmpdir(), "worknow-data");
+  }
+  return path.join(process.cwd(), ".worknow-data");
+}
+
+const DATA_DIR = resolveDataDir();
 const DB_FILE = path.join(DATA_DIR, "db.json");
 
 // Simple in-process mutex queue to guarantee atomic read-modify-write transitions

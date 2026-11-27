@@ -1,17 +1,35 @@
 import type { Metadata, Viewport } from "next";
 import { LanguageProvider } from "@/hooks/useLanguage";
+import { PresentationProvider } from "@/components/worknow-ui/presentation";
+import { PwaManager } from "@/components/shared/PwaManager";
+import { getAppMode } from "@/lib/supabase/client";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  applicationName: "WorkNow",
   title: "WorkNow — Work Anywhere. Earn Anywhere.",
   description:
     "Location-independent blue-collar employment platform connecting skilled workers with nearby paid work.",
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: "WorkNow",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#16803C",
 };
 
@@ -27,7 +45,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-screen bg-white text-[#17211B] antialiased">
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <PresentationProvider mode={getAppMode()}>
+            <PwaManager />
+            {children}
+          </PresentationProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

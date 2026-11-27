@@ -352,10 +352,15 @@ export const adminApi = {
   updateDispute: (
     disputeId: string,
     status: "under_review" | "resolved" | "dismissed",
-    resolutionNotes: string
+    resolutionNotes: string,
+    outcome?: "confirm_payment" | "cancel_booking" | "keep_status"
   ) =>
     apiFetch<{ ok: true }>(`/api/admin/disputes/${encodeURIComponent(disputeId)}`, {
       method: "PATCH",
-      body: JSON.stringify({ status, resolutionNotes }),
+      body: JSON.stringify({
+        status,
+        resolutionNotes,
+        ...(outcome ? { outcome } : {}),
+      }),
     }),
 };
