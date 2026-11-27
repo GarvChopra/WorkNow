@@ -8,6 +8,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { useId, useState } from "react";
+import { usePresentationMode } from "@/components/worknow-ui/presentation";
 import { BottomNavigation } from "@/components/worknow-ui/navigation";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -17,7 +18,7 @@ export function TopUtilityBar({
   title,
   subtitle,
   showNotifications = true,
-  appMode = "demo",
+  appMode,
 }: {
   title: string;
   subtitle?: string;
@@ -26,6 +27,7 @@ export function TopUtilityBar({
 }) {
   const { lang, toggleLang, tr } = useLanguage();
   const router = useRouter();
+  const presentationMode = usePresentationMode();
   const { notifications, unreadCount, markAllRead } = useNotifications(showNotifications);
   const notificationId = useId();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -38,7 +40,7 @@ export function TopUtilityBar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#E5E7EB] bg-white">
-      {appMode === "demo" && (
+      {(appMode ?? presentationMode) === "demo" && (
         <div className="bg-[#EAF6EC] px-4 py-1.5 text-center text-xs font-medium text-[#16803C]">
           {tr("demoBanner")}
         </div>

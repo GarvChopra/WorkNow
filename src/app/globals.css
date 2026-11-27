@@ -34,3 +34,25 @@ textarea:focus-visible {
   outline: 2px solid #16803c;
   outline-offset: 2px;
 }
+
+@layer base {
+  html {
+    scroll-padding-block: 8rem 6.5rem;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    min-height: 44px;
+    font-size: max(1em, 16px);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent-primary);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}

@@ -140,7 +140,7 @@ export function PassportCard({ passport }: { passport: WorkPassportView }) {
       <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-[#17211B]">
           <Briefcase className="h-4 w-4 text-[#16803C]" />
-          Portable Work History ({passport.workHistory.length})
+          {lang === "hi" ? "पिछले काम" : "Work history"} ({passport.workHistory.length})
         </h3>
         {passport.workHistory.length === 0 ? (
           <p className="mt-2 text-xs text-[#64748B]">

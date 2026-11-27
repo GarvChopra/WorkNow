@@ -14,6 +14,9 @@ import {
   XCircle,
 } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { PassportPreview } from "@/components/worknow-ui/passport-preview";
+import { useActionDialog } from "@/components/worknow-ui/action-dialog";
+import { useLanguage } from "@/hooks/useLanguage";
 import { TopUtilityBar } from "@/components/shared/AppShell";
 import { StatusBadge, VerificationBadge } from "@/components/shared/StatusBadge";
 import { bookingsApi, jobsApi } from "@/services/api";
@@ -21,6 +24,9 @@ import type { BookingDetailView, MaskedJobView } from "@/types/domain";
 
 function EmployerJobManageContent() {
   const params = useParams<{ id: string }>();
+  const { tr } = useLanguage();
+  const { ask, dialog } = useActionDialog();
+  const [preview, setPreview] = useState<{ workerId: string; name: string } | null>(null);
   const searchParams = useSearchParams();
   const matchedCountParam = searchParams.get("matched");
 
@@ -74,7 +80,7 @@ function EmployerJobManageContent() {
 
   async function handleCancelJob() {
     if (!job) return;
-    const reason = window.prompt("Provide a cancellation reason (recorded for workers):");
+    const reason = (await ask({ title: "Cancel work requirement", min: 3, max: 300, submit: "Cancel requirement" }))?.text;
     if (!reason || reason.trim().length < 3) return;
     setError(null);
     try {
@@ -88,7 +94,9 @@ function EmployerJobManageContent() {
 
   return (
     <div className="min-h-screen bg-white pb-12">
-      <TopUtilityBar title="Manage Bookings" subtitle={job?.title} />
+      {dialog}
+      {preview && <PassportPreview {...preview} onClose={() => setPreview(null)} />}
+      <TopUtilityBar title={tr("manageBookings")} subtitle={job?.title} />
 
       <main className="mx-auto max-w-3xl space-y-5 px-4 py-5">
         <Link
@@ -96,11 +104,11 @@ function EmployerJobManageContent() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64748B]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Find Workers
+          {tr("backWorkers")}
         </Link>
 
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             {error}
           </div>
         )}
@@ -123,7 +131,7 @@ function EmployerJobManageContent() {
                     {job.wagePerWorker}/worker • {job.locality}, {job.city}
                   </p>
                   <p className="mt-1 text-xs font-semibold text-[#16803C]">
-                    Slots filled: {job.confirmedWorkersCount} / {job.workersRequired} (
+                    {tr("slotsFilled")} {job.confirmedWorkersCount} / {job.workersRequired} (
                     {job.spotsRemaining} remaining)
                   </p>
                 </div>
@@ -135,7 +143,7 @@ function EmployerJobManageContent() {
                       onClick={() => void handleCancelJob()}
                       className="rounded-xl border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700"
                     >
-                      Cancel Requirement
+                      {tr("cancelRequirement")}
                     </button>
                   )}
                 </div>
@@ -146,7 +154,7 @@ function EmployerJobManageContent() {
             {/* Workers List */}
             <section className="space-y-3">
               <h3 className="text-sm font-bold text-[#17211B]">
-                Worker Responses & Bookings ({bookings.length})
+                {tr("workerResponses")} ({bookings.length})
               </h3>
               {bookings.length === 0 ? (
                 <div className="rounded-xl border border-[#E5E7EB] p-6 text-center text-sm text-[#64748B]">
@@ -179,13 +187,14 @@ function EmployerJobManageContent() {
                         )}
                       </div>
 
-                      <Link
-                        href={`/passport/${item.worker.id}`}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E5E7EB] px-3 text-xs font-semibold text-[#16803C]"
+                      <button
+                        type="button"
+                        onClick={() => setPreview({ workerId: item.worker.id, name: item.worker.fullName })}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#E5E7EB] px-3 text-xs font-semibold text-[#16803C]"
                       >
                         <FileBadge className="h-4 w-4" />
-                        View Work Passport
-                      </Link>
+                        {tr("viewPassport")}
+                      </button>
                     </div>
 
                     {/* Lifecycle Action Buttons */}
@@ -201,10 +210,10 @@ function EmployerJobManageContent() {
                               `${item.worker.fullName} confirmed! Private worksite address unlocked for worker.`
                             )
                           }
-                          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#16803C] px-4 text-xs font-bold text-white disabled:opacity-50"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#16803C] px-4 text-xs font-bold text-white disabled:opacity-50"
                         >
                           <UserCheck className="h-4 w-4" />
-                          Confirm Worker
+                          {tr("confirmWorker")}
                         </button>
                       )}
 
@@ -219,10 +228,10 @@ function EmployerJobManageContent() {
                               "Attendance confirmed — work marked In Progress."
                             )
                           }
-                          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#16803C] px-4 text-xs font-bold text-white"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#16803C] px-4 text-xs font-bold text-white"
                         >
                           <CheckCircle2 className="h-4 w-4" />
-                          Confirm Attendance & Start
+                          {tr("confirmAttendance")}
                         </button>
                       )}
 
@@ -237,10 +246,10 @@ function EmployerJobManageContent() {
                               "Work marked completed. Please confirm direct Cash/UPI payment."
                             )
                           }
-                          className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#16803C] bg-[#EAF6EC] px-4 text-xs font-bold text-[#16803C]"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#16803C] bg-[#EAF6EC] px-4 text-xs font-bold text-[#16803C]"
                         >
                           <CheckCircle2 className="h-4 w-4" />
-                          Mark Completed
+                          {tr("markCompleted")}
                         </button>
                       )}
 
@@ -260,17 +269,19 @@ function EmployerJobManageContent() {
                                 "Cash payment confirmed & recorded on Work Passport!"
                               )
                             }
-                            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#16803C] px-4 text-xs font-bold text-white"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#16803C] px-4 text-xs font-bold text-white"
                           >
                             <IndianRupee className="h-4 w-4" />
-                            Confirm Cash Paid (₹{item.booking.agreedWage})
+                            {tr("confirmCash")} (₹{item.booking.agreedWage})
                           </button>
 
                           <button
                             type="button"
                             disabled={busyId === item.booking.id}
-                            onClick={() => {
-                              const ref = window.prompt("Optional UPI reference / note:") || "";
+                            onClick={async () => {
+                              const input = await ask({ title: "Confirm UPI payment", max: 200, submit: "Confirm payment" });
+                              if (!input) return;
+                              const ref = input.text;
                               void runBookingAction(
                                 item.booking.id,
                                 {
@@ -281,10 +292,10 @@ function EmployerJobManageContent() {
                                 "UPI payment confirmed & recorded on Work Passport!"
                               );
                             }}
-                            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#16803C] bg-[#EAF6EC] px-4 text-xs font-bold text-[#16803C]"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#16803C] bg-[#EAF6EC] px-4 text-xs font-bold text-[#16803C]"
                           >
                             <IndianRupee className="h-4 w-4" />
-                            Confirm UPI Paid
+                            {tr("confirmUpi")}
                           </button>
                         </>
                       )}
@@ -296,26 +307,24 @@ function EmployerJobManageContent() {
                           <button
                             type="button"
                             disabled={busyId === item.booking.id}
-                            onClick={() => {
-                              const comment = window.prompt(
-                                `Leave feedback for ${item.worker.fullName}:`
-                              );
-                              if (comment !== null) {
+                            onClick={async () => {
+                              const feedback = await ask({ title: `Feedback for ${item.worker.fullName}`, max: 400, rating: true, submit: "Send feedback" });
+                              if (feedback) {
                                 void runBookingAction(
                                   item.booking.id,
                                   {
                                     action: "submit_review",
-                                    rating: 5,
-                                    comment: comment.trim() || "Good reliable work.",
+                                    rating: feedback.rating,
+                                    comment: feedback.text || undefined,
                                   },
                                   "Feedback added to worker's portable Work Passport."
                                 );
                               }
                             }}
-                            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E5E7EB] px-3.5 text-xs font-semibold text-[#17211B]"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#E5E7EB] px-3.5 text-xs font-semibold text-[#17211B]"
                           >
                             <Star className="h-4 w-4 text-[#16803C]" />
-                            Leave Feedback
+                            {tr("leaveFeedback")}
                           </button>
                         )}
 
@@ -323,8 +332,8 @@ function EmployerJobManageContent() {
                         <button
                           type="button"
                           disabled={busyId === item.booking.id}
-                          onClick={() => {
-                            const reason = window.prompt("Cancellation reason:");
+                          onClick={async () => {
+                            const reason = (await ask({ title: "Cancel booking", min: 3, max: 240, submit: "Cancel booking" }))?.text;
                             if (reason && reason.trim().length >= 3) {
                               void runBookingAction(
                                 item.booking.id,
@@ -333,7 +342,7 @@ function EmployerJobManageContent() {
                               );
                             }
                           }}
-                          className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#E5E7EB] px-3 text-xs font-medium text-[#64748B]"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#E5E7EB] px-3 text-xs font-medium text-[#64748B]"
                         >
                           <XCircle className="h-3.5 w-3.5" /> Cancel
                         </button>
@@ -343,8 +352,8 @@ function EmployerJobManageContent() {
                         <button
                           type="button"
                           disabled={busyId === item.booking.id}
-                          onClick={() => {
-                            const description = window.prompt("Describe the issue to report:");
+                          onClick={async () => {
+                            const description = (await ask({ title: "Report an issue", min: 5, max: 500, submit: "Send report" }))?.text;
                             if (description && description.trim().length >= 5) {
                               void runBookingAction(
                                 item.booking.id,
@@ -357,7 +366,7 @@ function EmployerJobManageContent() {
                               );
                             }
                           }}
-                          className="inline-flex h-10 items-center gap-1 rounded-xl border border-red-200 px-3 text-xs font-medium text-red-700"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-200 px-3 text-xs font-medium text-red-700"
                         >
                           <AlertTriangle className="h-3.5 w-3.5" /> Report Issue
                         </button>

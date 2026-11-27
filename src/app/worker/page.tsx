@@ -2,23 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Clock,
-
-  MapPin,
-
-  Users,
-  Wrench,
-} from "lucide-react";
+import { Clock, MapPin, Users, Wrench } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { APPROVED_CATEGORIES, getCategoryLabel } from "@/config/categories";
 import { TopUtilityBar, WorkerBottomNav } from "@/components/shared/AppShell";
 import { AvailabilityToggle } from "@/components/worknow-ui/availability";
 import { JobCard } from "@/components/worknow-ui/cards";
 import { EmptyState, LoadingState } from "@/components/worknow-ui/primitives";
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { CategoryIcon } from "@/components/shared/CategoryIcon";
-import { VerificationBadge } from "@/components/shared/StatusBadge";
+import { StatusBadge, VerificationBadge } from "@/components/shared/StatusBadge";
 import { useLanguage } from "@/hooks/useLanguage";
 import { workerApi, type WorkerDashboardResponse } from "@/services/api";
 
@@ -72,9 +64,9 @@ export default function WorkerHomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-white pb-24">
+    <div className="min-h-screen bg-white pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <TopUtilityBar
-        title={data ? `Namaste, ${data.user.fullName}` : tr("brand")}
+        title={data ? `${lang === "hi" ? "नमस्ते" : "Hello"}, ${data.user.fullName}` : tr("brand")}
         subtitle={
           data
             ? `${data.workerProfile.currentLocality}, ${data.workerProfile.currentCity} • ${data.workerProfile.workerCode}`
@@ -94,21 +86,21 @@ export default function WorkerHomePage() {
         ) : data ? (
           <>
             {/* Location Bar with New City Mode quick link */}
-            <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] px-3.5 py-2.5 text-xs">
-              <div className="flex items-center gap-2 text-[#17211B]">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-[#E5E7EB] px-3.5 py-1 text-sm">
+              <div className="flex flex-wrap items-center gap-2 text-[#17211B]">
                 <MapPin className="h-4 w-4 text-[#16803C]" />
                 <span className="font-medium">
                   {data.workerProfile.currentLocality}, {data.workerProfile.currentCity}
                 </span>
                 {data.localSummary.isDemoLocation && (
                   <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-                    Demo City
+                    {lang === "hi" ? "डेमो शहर" : "Demo city"}
                   </span>
                 )}
               </div>
               <Link
                 href="/worker/profile#new-city-mode"
-                className="font-semibold text-[#16803C]"
+                className="inline-flex min-h-11 shrink-0 items-center font-semibold text-[#126930]"
               >
                 {tr("changeLocation")}
               </Link>
@@ -143,7 +135,7 @@ export default function WorkerHomePage() {
             </section>
 
             {/* Skill Filter Pills */}
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button
                 type="button"
                 aria-pressed={skillFilter === ""}

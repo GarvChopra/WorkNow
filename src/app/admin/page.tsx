@@ -10,15 +10,21 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { LoadingState } from "@/components/worknow-ui/primitives";
+import { useActionDialog } from "@/components/worknow-ui/action-dialog";
+import { useLanguage } from "@/hooks/useLanguage";
 import { TopUtilityBar } from "@/components/shared/AppShell";
 import { StatusBadge, VerificationBadge } from "@/components/shared/StatusBadge";
 import { adminApi } from "@/services/api";
 import type { SkillCategory } from "@/types/domain";
 
+type DisputeOutcome = NonNullable<Parameters<typeof adminApi.updateDispute>[3]>;
 type AdminOverview = Awaited<ReturnType<typeof adminApi.getOverview>>;
 
 export default function AdminDashboardPage() {
+  const { ask, dialog } = useActionDialog<DisputeOutcome>();
   const router = useRouter();
+  const { lang, tr } = useLanguage();
   const [data, setData] = useState<AdminOverview | null>(null);
   const [tab, setTab] = useState<
     "analytics" | "workers" | "employers" | "jobs" | "disputes"
@@ -75,9 +81,9 @@ export default function AdminDashboardPage() {
   }
 
   async function handleSuspend(userId: string, currentlySuspended: boolean) {
-    const reason = !currentlySuspended
-      ? window.prompt("Reason for suspending this account:") || "Policy violation"
-      : undefined;
+    const input = currentlySuspended ? undefined : await ask({ title: "Suspend account", min: 3, max: 240, submit: "Suspend account" });
+    if (input === null) return;
+    const reason = input?.text;
     try {
       await adminApi.setUserSuspension(userId, !currentlySuspended, reason);
       setNotice(currentlySuspended ? "Account reactivated." : "Account suspended.");
@@ -109,11 +115,28 @@ export default function AdminDashboardPage() {
     }
   }
 
-  async function handleResolveDispute(disputeId: string) {
-    const notes = window.prompt("Enter resolution notes for both parties:");
-    if (!notes || notes.trim().length < 3) return;
+  async function handleResolveDispute(dispute: AdminOverview["disputes"][number]) {
+    const hi = lang === "hi";
+    const title = hi ? "विवाद सुलझाएँ" : "Resolve dispute";
+    const result = await ask({
+      title,
+      description: dispute.description,
+      drawer: true,
+      min: 3,
+      max: 500,
+      submit: title,
+      choice: dispute.bookingId ? {
+        label: hi ? "बुकिंग का नतीजा" : "Booking outcome",
+        options: [
+          { value: "keep_status", label: hi ? "मौजूदा स्थिति रखें" : "Keep current status" },
+          { value: "confirm_payment", label: hi ? "भुगतान की पुष्टि करें" : "Confirm payment" },
+          { value: "cancel_booking", label: hi ? "बुकिंग रद्द करें" : "Cancel booking" },
+        ],
+      } : undefined,
+    });
+    if (!result) return;
     try {
-      await adminApi.updateDispute(disputeId, "resolved", notes.trim());
+      await adminApi.updateDispute(dispute.id, "resolved", result.text, result.choice);
       setNotice("Dispute marked resolved.");
       await load();
     } catch (err) {
@@ -123,26 +146,28 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-white pb-12">
+      {dialog}
       <TopUtilityBar
-        title="WorkNow Admin Operations"
-        subtitle="Protected console • Live stored platform data"
+        title={tr("adminOperations")}
+        subtitle={tr("adminLiveSubtitle")}
       />
 
-      <main className="mx-auto max-w-5xl space-y-5 px-4 py-5">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6">
         {/* Tabs */}
         <div className="flex flex-wrap gap-2">
           {[
-            { id: "analytics", label: "Analytics & Manual Match" },
-            { id: "workers", label: `Workers (${data?.workers.length ?? 0})` },
-            { id: "employers", label: `Employers (${data?.employers.length ?? 0})` },
-            { id: "jobs", label: `Jobs & Bookings (${data?.jobs.length ?? 0})` },
-            { id: "disputes", label: `Disputes (${data?.disputes.length ?? 0})` },
+            { id: "analytics", label: tr("adminAnalytics") },
+            { id: "workers", label: `${tr("adminWorkers")} (${data?.workers.length ?? 0})` },
+            { id: "employers", label: `${tr("adminEmployers")} (${data?.employers.length ?? 0})` },
+            { id: "jobs", label: `${tr("adminJobs")} (${data?.jobs.length ?? 0})` },
+            { id: "disputes", label: `${tr("adminDisputes")} (${data?.disputes.length ?? 0})` },
           ].map((item) => (
             <button
               key={item.id}
               type="button"
+              aria-pressed={tab === item.id}
               onClick={() => setTab(item.id as typeof tab)}
-              className={`h-10 rounded-xl border px-3.5 text-xs font-semibold ${
+              className={`min-h-11 rounded-xl border px-3.5 text-xs font-semibold ${
                 tab === item.id
                   ? "border-[#16803C] bg-[#16803C] text-white"
                   : "border-[#E5E7EB] bg-white text-[#17211B]"
@@ -154,7 +179,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             {error}
           </div>
         )}
@@ -164,9 +189,9 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {loading || !data ? (
-          <p className="py-12 text-center text-sm text-[#64748B]">Loading admin overview...</p>
-        ) : (
+        {loading ? (
+          <LoadingState label="Loading admin overview…" />
+        ) : data ? (
           <>
             {tab === "analytics" && (
               <div className="space-y-5">
@@ -224,7 +249,7 @@ export default function AdminDashboardPage() {
                 <section className="rounded-xl border border-[#E5E7EB] p-4">
                   <h2 className="flex items-center gap-2 text-sm font-bold text-[#17211B]">
                     <Link2 className="h-4 w-4 text-[#16803C]" />
-                    Manual Concierge Match (Dispatch Worker to Open Job)
+                    {tr("adminManual")}
                   </h2>
                   <form
                     onSubmit={handleManualMatch}
@@ -270,7 +295,7 @@ export default function AdminDashboardPage() {
                         type="submit"
                         className="h-11 flex-1 rounded-xl bg-[#16803C] px-4 text-xs font-bold text-white"
                       >
-                        Dispatch Match
+                        {tr("dispatchMatch")}
                       </button>
                     </div>
                   </form>
@@ -279,7 +304,7 @@ export default function AdminDashboardPage() {
                 {/* Approved 6 Service Categories */}
                 <section className="rounded-xl border border-[#E5E7EB] p-4">
                   <h2 className="text-sm font-bold text-[#17211B]">
-                    Active Service Categories (Locked to 6 Approved MVP Professions)
+                    {tr("lockedCategories")}
                   </h2>
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     {data.categories.map((c) => (
@@ -332,7 +357,7 @@ export default function AdminDashboardPage() {
                           <button
                             type="button"
                             onClick={() => void handleVerify("worker", w.id, "verified")}
-                            className="inline-flex items-center gap-1 rounded-xl bg-[#16803C] px-3 py-1.5 font-bold text-white"
+                            className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#16803C] px-3 py-1.5 font-bold text-white"
                           >
                             <ShieldCheck className="h-3.5 w-3.5" /> Verify Worker
                           </button>
@@ -342,7 +367,7 @@ export default function AdminDashboardPage() {
                             onClick={() => void handleVerify("worker", w.id, "unverified")}
                             className="rounded-xl border border-[#E5E7EB] px-3 py-1.5 font-medium text-[#64748B]"
                           >
-                            Revoke Verify
+                            {tr("revokeVerify")}
                           </button>
                         )}
                         <button
@@ -417,7 +442,7 @@ export default function AdminDashboardPage() {
                           onClick={() => void handleVerify("employer", e.id, "verified")}
                           className="rounded-xl bg-[#16803C] px-3 py-1.5 font-bold text-white"
                         >
-                          Verify Employer
+                          {tr("verifyEmployerLabel")}
                         </button>
                       ) : (
                         <button
@@ -425,7 +450,7 @@ export default function AdminDashboardPage() {
                           onClick={() => void handleVerify("employer", e.id, "unverified")}
                           className="rounded-xl border border-[#E5E7EB] px-3 py-1.5 text-[#64748B]"
                         >
-                          Revoke Verify
+                          {tr("revokeVerify")}
                         </button>
                       )}
                       <button
@@ -466,7 +491,7 @@ export default function AdminDashboardPage() {
               <section className="space-y-3">
                 {data.disputes.length === 0 ? (
                   <div className="rounded-xl border border-[#E5E7EB] p-6 text-center text-sm text-[#64748B]">
-                    No disputes or fraud reports logged.
+                    {tr("noDisputes")}
                   </div>
                 ) : (
                   data.disputes.map((d) => (
@@ -493,8 +518,8 @@ export default function AdminDashboardPage() {
                       {d.status !== "resolved" && (
                         <button
                           type="button"
-                          onClick={() => void handleResolveDispute(d.id)}
-                          className="inline-flex items-center gap-1 rounded-xl bg-[#16803C] px-3 py-1.5 font-bold text-white"
+                          onClick={() => void handleResolveDispute(d)}
+                          className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-[#16803C] px-3 py-1.5 font-bold text-white"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" /> Resolve Dispute
                         </button>
@@ -505,7 +530,7 @@ export default function AdminDashboardPage() {
               </section>
             )}
           </>
-        )}
+        ) : null}
       </main>
     </div>
   );

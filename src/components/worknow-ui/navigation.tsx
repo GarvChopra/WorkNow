@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { BriefcaseBusiness, House, MapPin, UserRound, Users, Wallet } from "lucide-react";
-import { muted } from "./primitives";
+import { BriefcaseBusiness, House, UserRound, Users, Wallet } from "lucide-react";
+
 
 const icons = { home: House, work: BriefcaseBusiness, earnings: Wallet, profile: UserRound, workers: Users };
 type Destination = keyof typeof icons;
@@ -30,11 +30,4 @@ export function BottomNavigation({ label, current, links }: NavigationProps) {
       })}
     </ul>
   </nav>;
-}
-
-export function LocationHeader({ label, location }: { label: string; location: string }) {
-  return <header className="flex items-center gap-3">
-    <span className="shrink-0 rounded-xl bg-[var(--bg-accent-light)] p-2.5 text-[var(--accent-primary-hover)]"><MapPin aria-hidden="true" size={22} /></span>
-    <div className="min-w-0"><p className={muted}>{label}</p><h1 className="break-words text-xl font-bold sm:text-2xl">{location}</h1></div>
-  </header>;
 }

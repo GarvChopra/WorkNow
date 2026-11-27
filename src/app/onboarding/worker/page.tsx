@@ -6,16 +6,18 @@ import { useState } from "react";
 import { APPROVED_CATEGORIES } from "@/config/categories";
 import { getDistinctCities } from "@/config/locations";
 import { CategoryIcon } from "@/components/shared/CategoryIcon";
+import { LanguageButton } from "@/components/worknow-ui/presentation";
+import { useLanguage } from "@/hooks/useLanguage";
 import { onboardingApi } from "@/services/api";
 import type { SkillCategory } from "@/types/domain";
 
 export default function WorkerOnboardingPage() {
   const router = useRouter();
+  const { lang, setLang, tr } = useLanguage();
   const cities = getDistinctCities();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [fullName, setFullName] = useState("");
-  const [preferredLanguage, setPreferredLanguage] = useState<"en" | "hi">("en");
   const [primarySkill, setPrimarySkill] = useState<SkillCategory>("carpenter");
   const [additionalSkills, setAdditionalSkills] = useState<SkillCategory[]>([]);
   const [yearsOfExperience, setYearsOfExperience] = useState(2);
@@ -25,7 +27,7 @@ export default function WorkerOnboardingPage() {
   const [preferredRadiusKm, setPreferredRadiusKm] = useState(10);
   const [expectedDailyWage, setExpectedDailyWage] = useState(650);
   const [hasOwnTools, setHasOwnTools] = useState(true);
-  const [toolsText, setToolsText] = useState("Hammer, Screwdriver Set");
+  const [toolsText, setToolsText] = useState("");
   const [isAdultConfirmed, setIsAdultConfirmed] = useState(false);
   const [locationConsentGranted, setLocationConsentGranted] = useState(false);
 
@@ -44,7 +46,7 @@ export default function WorkerOnboardingPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!isAdultConfirmed || !locationConsentGranted) {
-      setError("Please confirm 18+ eligibility and location-sharing consent.");
+      setError(tr("consentRequired"));
       return;
     }
     setSubmitting(true);
@@ -52,7 +54,7 @@ export default function WorkerOnboardingPage() {
     try {
       await onboardingApi.completeWorker({
         fullName,
-        preferredLanguage,
+        preferredLanguage: lang,
         primarySkill,
         additionalSkills,
         yearsOfExperience,
@@ -81,18 +83,19 @@ export default function WorkerOnboardingPage() {
   return (
     <main className="min-h-screen bg-white px-4 py-6">
       <div className="mx-auto max-w-md">
+        <div className="mb-4 flex justify-end"><LanguageButton /></div>
         <p className="text-xs font-semibold uppercase tracking-wide text-[#16803C]">
-          Worker Setup • Step {step} of 3
+          {lang === "hi" ? `चरण ${step} / 3` : `Step ${step} of 3`}
         </p>
         <h1 className="mt-1 text-2xl font-bold text-[#17211B]">
-          Create Your Work Passport
+          {tr("setupTitle")}
         </h1>
         <p className="mt-1 text-xs text-[#64748B]">
-          No resume or degree needed. Only essential work details.
+          {tr("setupIntro")}
         </p>
 
         {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             {error}
           </div>
         )}
@@ -101,12 +104,13 @@ export default function WorkerOnboardingPage() {
           {step === 1 && (
             <>
               <div>
-                <label className="block text-sm font-medium text-[#17211B]">
-                  Full Name / पूरा नाम *
+                <label htmlFor="field-fullName" className="block text-sm font-medium text-[#17211B]">
+                  {tr("fullName")}
                 </label>
-                <input
+                <input id="field-fullName"
                   type="text"
                   required
+                  autoComplete="name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Ramesh Kumar"
@@ -116,16 +120,17 @@ export default function WorkerOnboardingPage() {
 
               <div>
                 <label className="block text-sm font-medium text-[#17211B]">
-                  Preferred Language / भाषा
+                  {tr("language")}
                 </label>
                 <div className="mt-1.5 grid grid-cols-2 gap-2">
                   {(["en", "hi"] as const).map((l) => (
                     <button
                       key={l}
                       type="button"
-                      onClick={() => setPreferredLanguage(l)}
+                      aria-pressed={lang === l}
+                      onClick={() => setLang(l)}
                       className={`h-11 rounded-xl border text-sm font-medium ${
-                        preferredLanguage === l
+                        lang === l
                           ? "border-[#16803C] bg-[#EAF6EC] text-[#16803C]"
                           : "border-[#E5E7EB] text-[#64748B]"
                       }`}
@@ -138,13 +143,14 @@ export default function WorkerOnboardingPage() {
 
               <div>
                 <label className="block text-sm font-medium text-[#17211B]">
-                  Primary Skill / मुख्य काम *
+                  {tr("mainSkill")}
                 </label>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {APPROVED_CATEGORIES.map((cat) => (
                     <button
                       key={cat.slug}
                       type="button"
+                      aria-pressed={primarySkill === cat.slug}
                       onClick={() => {
                         setPrimarySkill(cat.slug);
                         setAdditionalSkills((prev) => prev.filter((s) => s !== cat.slug));
@@ -157,10 +163,7 @@ export default function WorkerOnboardingPage() {
                     >
                       <CategoryIcon slug={cat.slug} className="h-4 w-4 shrink-0" />
                       <span>
-                        {cat.nameEn}
-                        <span className="block text-[11px] font-normal text-[#64748B]">
-                          {cat.nameHi}
-                        </span>
+                        {lang === "hi" ? cat.nameHi : cat.nameEn}
                       </span>
                     </button>
                   ))}
@@ -173,7 +176,7 @@ export default function WorkerOnboardingPage() {
                 onClick={() => setStep(2)}
                 className="h-12 w-full rounded-xl bg-[#16803C] text-base font-semibold text-white disabled:opacity-50"
               >
-                Next: Skills & Tools
+                {tr("skillsNext")}
               </button>
             </>
           )}
@@ -182,7 +185,7 @@ export default function WorkerOnboardingPage() {
             <>
               <div>
                 <label className="block text-sm font-medium text-[#17211B]">
-                  Additional Skills (Optional)
+                  {tr("otherSkills")}
                 </label>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {APPROVED_CATEGORIES.filter((c) => c.slug !== primarySkill).map((cat) => {
@@ -191,14 +194,15 @@ export default function WorkerOnboardingPage() {
                       <button
                         key={cat.slug}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => toggleAdditionalSkill(cat.slug)}
-                        className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-medium ${
+                        className={`flex min-h-11 items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-medium ${
                           selected
                             ? "border-[#16803C] bg-[#EAF6EC] text-[#16803C]"
                             : "border-[#E5E7EB] text-[#17211B]"
                         }`}
                       >
-                        <span>{cat.nameEn}</span>
+                        <span>{lang === "hi" ? cat.nameHi : cat.nameEn}</span>
                         {selected && <Check className="h-4 w-4" />}
                       </button>
                     );
@@ -208,10 +212,10 @@ export default function WorkerOnboardingPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-[#17211B]">
-                    Experience (Years)
+                  <label htmlFor="field-yearsOfExperience" className="block text-sm font-medium text-[#17211B]">
+                    {tr("experience")}
                   </label>
-                  <input
+                  <input id="field-yearsOfExperience"
                     type="number"
                     min={0}
                     max={60}
@@ -221,10 +225,10 @@ export default function WorkerOnboardingPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#17211B]">
-                    Expected Daily Wage (₹)
+                  <label htmlFor="field-expectedDailyWage" className="block text-sm font-medium text-[#17211B]">
+                    {tr("dailyWage")}
                   </label>
-                  <input
+                  <input id="field-expectedDailyWage"
                     type="number"
                     min={100}
                     step={50}
@@ -244,14 +248,15 @@ export default function WorkerOnboardingPage() {
                     className="h-5 w-5 accent-[#16803C]"
                   />
                   <Wrench className="h-4 w-4 text-[#16803C]" />
-                  I carry my own tools / मेरे पास अपने औजार हैं
+                  {tr("ownTools")}
                 </label>
                 {hasOwnTools && (
                   <input
                     type="text"
                     value={toolsText}
+                    aria-label={tr("toolsList")}
                     onChange={(e) => setToolsText(e.target.value)}
-                    placeholder="Comma-separated tools (e.g. Hammer, Drill)"
+                    placeholder={lang === "hi" ? "जैसे हथौड़ा, ड्रिल" : "For example, hammer, drill"}
                     className="mt-2.5 h-11 w-full rounded-xl border border-[#E5E7EB] px-3 text-sm"
                   />
                 )}
@@ -262,15 +267,14 @@ export default function WorkerOnboardingPage() {
                   type="button"
                   onClick={() => setStep(1)}
                   className="h-12 rounded-xl border border-[#E5E7EB] text-sm font-semibold text-[#64748B]"
-                >
-                  Back
+                >{tr("back")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setStep(3)}
                   className="h-12 rounded-xl bg-[#16803C] text-sm font-semibold text-white"
                 >
-                  Next: Location
+                  {tr("locationNext")}
                 </button>
               </div>
             </>
@@ -279,10 +283,10 @@ export default function WorkerOnboardingPage() {
           {step === 3 && (
             <>
               <div>
-                <label className="block text-sm font-medium text-[#17211B]">
-                  Current City / वर्तमान शहर
+                <label htmlFor="field-currentCity" className="block text-sm font-medium text-[#17211B]">
+                  {tr("city")}
                 </label>
-                <select
+                <select id="field-currentCity"
                   value={currentCity}
                   onChange={(e) => {
                     const nextCity = e.target.value;
@@ -296,17 +300,17 @@ export default function WorkerOnboardingPage() {
                 >
                   {cities.map((c) => (
                     <option key={c.city} value={c.city}>
-                      {c.city} ({c.isOperational ? "Operational" : "Demo City"})
+                      {c.city}{!c.isOperational && (lang === "hi" ? " (डेमो शहर)" : " (Demo city)")}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#17211B]">
-                  Current Locality / इलाका
+                <label htmlFor="field-currentLocality" className="block text-sm font-medium text-[#17211B]">
+                  {tr("locality")}
                 </label>
-                <select
+                <select id="field-currentLocality"
                   value={currentLocality}
                   onChange={(e) => setCurrentLocality(e.target.value)}
                   className="mt-1.5 h-12 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm"
@@ -321,10 +325,10 @@ export default function WorkerOnboardingPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-[#17211B]">
-                    Home City (Optional)
+                  <label htmlFor="field-homeCity" className="block text-sm font-medium text-[#17211B]">
+                    {tr("homeCity")}
                   </label>
-                  <input
+                  <input id="field-homeCity"
                     type="text"
                     value={homeCity}
                     onChange={(e) => setHomeCity(e.target.value)}
@@ -333,10 +337,10 @@ export default function WorkerOnboardingPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#17211B]">
-                    Work Radius (km)
+                  <label htmlFor="field-preferredRadiusKm" className="block text-sm font-medium text-[#17211B]">
+                    {tr("workRadius")}
                   </label>
-                  <input
+                  <input id="field-preferredRadiusKm"
                     type="number"
                     min={1}
                     max={50}
@@ -348,16 +352,16 @@ export default function WorkerOnboardingPage() {
               </div>
 
               <div className="space-y-2.5 rounded-xl border border-[#E5E7EB] bg-[#EAF6EC]/50 p-3 text-xs text-[#17211B]">
-                <label className="flex items-start gap-2.5">
+                <label className="flex min-h-11 items-start gap-2.5">
                   <input
                     type="checkbox"
                     checked={isAdultConfirmed}
                     onChange={(e) => setIsAdultConfirmed(e.target.checked)}
                     className="mt-0.5 h-4 w-4 accent-[#16803C]"
                   />
-                  <span>I confirm that I am 18 years or older (adult worker eligibility).</span>
+                  <span>{tr("adultConsent")}</span>
                 </label>
-                <label className="flex items-start gap-2.5">
+                <label className="flex min-h-11 items-start gap-2.5">
                   <input
                     type="checkbox"
                     checked={locationConsentGranted}
@@ -365,8 +369,7 @@ export default function WorkerOnboardingPage() {
                     className="mt-0.5 h-4 w-4 accent-[#16803C]"
                   />
                   <span>
-                    <MapPin className="mr-1 inline h-3.5 w-3.5 text-[#16803C]" />I consent to
-                    sharing my chosen locality for nearby work matching (no continuous GPS tracking).
+                    <MapPin aria-hidden="true" className="mr-1 inline h-3.5 w-3.5 text-[#16803C]" />{tr("locationConsent")}
                   </span>
                 </label>
               </div>
@@ -376,15 +379,14 @@ export default function WorkerOnboardingPage() {
                   type="button"
                   onClick={() => setStep(2)}
                   className="h-12 rounded-xl border border-[#E5E7EB] text-sm font-semibold text-[#64748B]"
-                >
-                  Back
+                >{tr("back")}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="h-12 rounded-xl bg-[#16803C] text-sm font-semibold text-white disabled:opacity-50"
                 >
-                  {submitting ? "Saving..." : "Finish Setup"}
+                  {tr(submitting ? "saving" : "finishSetup")}
                 </button>
               </div>
             </>

@@ -11,7 +11,7 @@ import { passportApi, workerApi } from "@/services/api";
 import type { LocalCitySummary, WorkPassportView } from "@/types/domain";
 
 export default function WorkerProfilePage() {
-  const { tr } = useLanguage();
+  const { lang, tr } = useLanguage();
   const cities = getDistinctCities();
 
   const [passport, setPassport] = useState<WorkPassportView | null>(null);
@@ -82,15 +82,15 @@ export default function WorkerProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-white pb-24">
+    <div className="min-h-screen bg-white pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <TopUtilityBar
         title={`${tr("navProfile")} & ${tr("workPassport")}`}
-        subtitle="Portable identity & New City Mode"
+        subtitle={tr("newCityMode")}
       />
 
-      <main className="mx-auto max-w-md space-y-5 px-4 py-4">
+      <main className="mx-auto max-w-2xl space-y-5 px-4 py-5 sm:px-6">
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             {error}
           </div>
         )}
@@ -112,8 +112,7 @@ export default function WorkerProfilePage() {
                 {tr("newCityMode")}
               </h2>
               <p className="mt-0.5 text-xs text-[#64748B]">
-                Moved to a new city? Update your location without creating a new account. Your
-                Work Passport stays with you.
+                {lang === "hi" ? "नए शहर में अपना इलाका चुनें। आपका वर्क पासपोर्ट साथ रहेगा।" : "Choose your new locality. Your Work Passport stays with you."}
               </p>
             </div>
           </div>
@@ -121,8 +120,8 @@ export default function WorkerProfilePage() {
           <form onSubmit={handleNewCityUpdate} className="mt-3 space-y-3">
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-xs font-medium text-[#17211B]">City</label>
-                <select
+                <label htmlFor="field-city" className="block text-xs font-medium text-[#17211B]">{tr("city")}</label>
+                <select id="field-city"
                   value={city}
                   onChange={(e) => {
                     const next = e.target.value;
@@ -140,8 +139,8 @@ export default function WorkerProfilePage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#17211B]">Locality</label>
-                <select
+                <label htmlFor="field-locality" className="block text-xs font-medium text-[#17211B]">{tr("locality")}</label>
+                <select id="field-locality"
                   value={locality}
                   onChange={(e) => setLocality(e.target.value)}
                   className="mt-1 h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-2.5 text-xs"
@@ -162,7 +161,7 @@ export default function WorkerProfilePage() {
                 className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] px-3 text-xs font-medium text-[#17211B]"
               >
                 <LocateFixed className="h-4 w-4 text-[#16803C]" />
-                Use GPS
+                {lang === "hi" ? "GPS से पता करें" : "Use GPS"}
               </button>
               <button
                 type="submit"
@@ -170,7 +169,7 @@ export default function WorkerProfilePage() {
                 className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#16803C] px-4 text-xs font-bold text-white disabled:opacity-50"
               >
                 <MapPin className="h-4 w-4" />
-                {savingCity ? "Updating..." : "Activate New City"}
+                {savingCity ? tr("saving") : tr("changeLocation")}
               </button>
             </div>
           </form>
@@ -182,7 +181,7 @@ export default function WorkerProfilePage() {
                 {localSummary.isDemoLocation ? "(Demo City)" : "(Operational)"}
               </p>
               <p className="mt-0.5 text-[#64748B]">
-                Open opportunities: {localSummary.openJobsCount} • Verified employers:{" "}
+                {tr("openOpportunities")} {localSummary.openJobsCount} • Verified employers:{" "}
                 {localSummary.verifiedEmployersCount}
               </p>
             </div>

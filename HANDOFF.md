@@ -25,6 +25,15 @@ MESSAGE: Installable PWA foundation is live (manifest, standard + maskable PNG i
 
 ## Active Frontend Tasks for Codex
 
+TASK: UI-011
+ASSIGNED TO: Codex
+PRIORITY: High
+STATUS: READY
+DEPENDENCIES: None
+FILES: `src/app/login/page.tsx`
+REQUIREMENT: Founder UX feedback — when a user arrives at `/login?role=worker` or `/login?role=employer` from the Welcome screen ("I want to find work" / "I want to hire workers"), hide the redundant Worker/Employer role switcher tabs (`lines 94–127`). Only render the role switcher if `/login` is opened directly without a valid `?role=` query param. Keep the `← Back` link to `/` if the user wants to switch roles.
+ACCEPTANCE: Clicking "I want to find work" opens a clean single-purpose Worker Sign In screen with no duplicate role toggle; visiting `/login` directly still lets the user pick Worker or Employer.
+
 TASK: UI-007
 ASSIGNED TO: Codex
 PRIORITY: High
@@ -53,3 +62,10 @@ ACCEPTANCE: Install prompt, offline indicator, and `/offline` page match WorkNow
 
 ## Requests from Codex to Antigravity
 *(None currently open.)*
+
+FROM: Codex
+TO: Antigravity
+TASK: UI-007 / UI-011
+STATUS: DONE
+FILES: src/app/admin/page.tsx, src/app/login/page.tsx, src/components/worknow-ui/action-dialog.tsx
+MESSAGE: Admin can select and submit a typed settlement outcome for booking-linked disputes. Role-specific sign-in links hide the redundant role picker; direct and invalid-role URLs retain it. Typecheck, all 12 Vitest tests and git diff --check passed. Full booking-to-payment browser coverage remains open.

@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { APPROVED_CATEGORIES } from "@/config/categories";
 import { getDistinctCities } from "@/config/locations";
+import { useLanguage } from "@/hooks/useLanguage";
 import { TopUtilityBar } from "@/components/shared/AppShell";
 import { jobsApi } from "@/services/api";
 import type { PaymentMethod, PaymentTimeline, SkillCategory } from "@/types/domain";
@@ -20,6 +21,7 @@ function getTomorrowIso(): string {
 
 export default function PostWorkPage() {
   const router = useRouter();
+  const { tr } = useLanguage();
   const cities = getDistinctCities();
 
   const [skillSlug, setSkillSlug] = useState<SkillCategory>("carpenter");
@@ -78,7 +80,7 @@ export default function PostWorkPage() {
 
   return (
     <div className="min-h-screen bg-white pb-12">
-      <TopUtilityBar title="Post Work Requirement" subtitle="Single or bulk worker hiring" />
+      <TopUtilityBar title={tr("postRequirement")} subtitle={tr("postRequirementIntro")} />
 
       <main className="mx-auto max-w-xl px-4 py-5">
         <Link
@@ -86,11 +88,11 @@ export default function PostWorkPage() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64748B]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Dashboard
+          {tr("backDashboard")}
         </Link>
 
         {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             {error}
           </div>
         )}
@@ -98,10 +100,10 @@ export default function PostWorkPage() {
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-[#17211B]">
-                Profession Required *
+              <label htmlFor="field-skillSlug" className="block text-sm font-medium text-[#17211B]">
+                {tr("professionRequired")}
               </label>
-              <select
+              <select id="field-skillSlug"
                 value={skillSlug}
                 onChange={(e) => setSkillSlug(e.target.value as SkillCategory)}
                 className="mt-1 h-12 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm"
@@ -115,10 +117,10 @@ export default function PostWorkPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-[#17211B]">
-                Number of Workers Required *
+              <label htmlFor="field-workersRequired" className="block text-sm font-medium text-[#17211B]">
+                {tr("workerCount")}
               </label>
-              <input
+              <input id="field-workersRequired"
                 type="number"
                 min={1}
                 max={50}
@@ -131,8 +133,8 @@ export default function PostWorkPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#17211B]">Job Title *</label>
-            <input
+            <label htmlFor="field-title" className="block text-sm font-medium text-[#17211B]">{tr("jobTitle")}</label>
+            <input id="field-title"
               type="text"
               required
               value={title}
@@ -143,10 +145,10 @@ export default function PostWorkPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#17211B]">
-              Work Description *
+            <label htmlFor="field-description" className="block text-sm font-medium text-[#17211B]">
+              {tr("workDescription")}
             </label>
-            <textarea
+            <textarea id="field-description"
               required
               rows={3}
               value={description}
@@ -158,8 +160,8 @@ export default function PostWorkPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-[#17211B]">City *</label>
-              <select
+              <label htmlFor="field-city" className="block text-sm font-medium text-[#17211B]">City *</label>
+              <select id="field-city"
                 value={city}
                 onChange={(e) => {
                   const next = e.target.value;
@@ -177,8 +179,8 @@ export default function PostWorkPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#17211B]">Locality *</label>
-              <select
+              <label htmlFor="field-locality" className="block text-sm font-medium text-[#17211B]">Locality *</label>
+              <select id="field-locality"
                 value={locality}
                 onChange={(e) => setLocality(e.target.value)}
                 className="mt-1 h-12 w-full rounded-xl border border-[#E5E7EB] bg-white px-3 text-sm"
@@ -193,10 +195,10 @@ export default function PostWorkPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#17211B]">
-              Approximate Public Area (shown before booking) *
+            <label htmlFor="field-approximateArea" className="block text-sm font-medium text-[#17211B]">
+              {tr("publicArea")}
             </label>
-            <input
+            <input id="field-approximateArea"
               type="text"
               required
               value={approximateArea}
@@ -207,10 +209,10 @@ export default function PostWorkPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#17211B]">
-              Exact Worksite Address (private — unlocked only after you confirm a worker) *
+            <label htmlFor="field-privateWorksiteAddress" className="block text-sm font-medium text-[#17211B]">
+              {tr("privateArea")}
             </label>
-            <input
+            <input id="field-privateWorksiteAddress"
               type="text"
               required
               value={privateWorksiteAddress}
@@ -222,8 +224,8 @@ export default function PostWorkPage() {
 
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-xs font-medium text-[#17211B]">Start Date *</label>
-              <input
+              <label htmlFor="field-startDate" className="block text-xs font-medium text-[#17211B]">{tr("startDate")}</label>
+              <input id="field-startDate"
                 type="date"
                 required
                 value={startDate}
@@ -232,8 +234,8 @@ export default function PostWorkPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#17211B]">Start Time *</label>
-              <input
+              <label htmlFor="field-startTime" className="block text-xs font-medium text-[#17211B]">{tr("startTime")}</label>
+              <input id="field-startTime"
                 type="time"
                 required
                 value={startTime}
@@ -242,8 +244,8 @@ export default function PostWorkPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#17211B]">Duration (hrs) *</label>
-              <input
+              <label htmlFor="field-durationHours" className="block text-xs font-medium text-[#17211B]">{tr("durationHours")}</label>
+              <input id="field-durationHours"
                 type="number"
                 min={1}
                 max={24}
@@ -258,10 +260,10 @@ export default function PostWorkPage() {
 
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-xs font-medium text-[#17211B]">
-                Wage / Worker (₹) *
+              <label htmlFor="field-wagePerWorker" className="block text-xs font-medium text-[#17211B]">
+                {tr("wageWorker")}
               </label>
-              <input
+              <input id="field-wagePerWorker"
                 type="number"
                 min={100}
                 step={50}
@@ -272,8 +274,8 @@ export default function PostWorkPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#17211B]">Payment Method</label>
-              <select
+              <label htmlFor="field-paymentMethod" className="block text-xs font-medium text-[#17211B]">{tr("paymentMethod")}</label>
+              <select id="field-paymentMethod"
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
                 className="mt-1 h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-2 text-xs"
@@ -284,8 +286,8 @@ export default function PostWorkPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#17211B]">Payment Timeline</label>
-              <select
+              <label htmlFor="field-paymentTimeline" className="block text-xs font-medium text-[#17211B]">{tr("paymentTimeline")}</label>
+              <select id="field-paymentTimeline"
                 value={paymentTimeline}
                 onChange={(e) => setPaymentTimeline(e.target.value as PaymentTimeline)}
                 className="mt-1 h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-2 text-xs"
@@ -305,7 +307,7 @@ export default function PostWorkPage() {
                 onChange={(e) => setToolsRequired(e.target.checked)}
                 className="h-4 w-4 accent-[#16803C]"
               />
-              Worker must bring their own tools
+              {tr("bringTools")}
             </label>
             {toolsRequired && (
               <input
@@ -319,10 +321,10 @@ export default function PostWorkPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#17211B]">
-              Safety Requirements (Optional)
+            <label htmlFor="field-safetyRequirements" className="block text-sm font-medium text-[#17211B]">
+              {tr("safetyOptional")}
             </label>
-            <input
+            <input id="field-safetyRequirements"
               type="text"
               value={safetyRequirements}
               onChange={(e) => setSafetyRequirements(e.target.value)}

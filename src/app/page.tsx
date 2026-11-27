@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { APPROVED_CATEGORIES } from "@/config/categories";
+import { usePresentationMode } from "@/components/worknow-ui/presentation";
 import { CategoryIcon } from "@/components/shared/CategoryIcon";
 import { useLanguage } from "@/hooks/useLanguage";
 import { authApi } from "@/services/api";
@@ -20,6 +21,7 @@ import { authApi } from "@/services/api";
 export default function WelcomePage() {
   const { lang, toggleLang, tr } = useLanguage();
   const router = useRouter();
+  const demo = usePresentationMode() === "demo";
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,9 +42,9 @@ export default function WelcomePage() {
 
   return (
     <main className="min-h-screen bg-white">
-      <div className="bg-[#EAF6EC] px-4 py-2 text-center text-xs font-medium text-[#16803C]">
+      {demo && <div className="bg-[#EAF6EC] px-4 py-2 text-center text-xs font-medium text-[#126930]">
         {tr("demoBanner")}
-      </div>
+      </div>}
 
       <div className="mx-auto max-w-lg px-4 py-6">
         <div className="flex items-center justify-between">
@@ -52,14 +54,14 @@ export default function WelcomePage() {
             </div>
             <div>
               <p className="text-lg font-bold text-[#17211B]">{tr("brand")}</p>
-              <p className="text-xs text-[#64748B]">Delhi Operational Pilot • MVP v1</p>
+
             </div>
           </div>
 
           <button
             type="button"
             onClick={toggleLang}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#E5E7EB] px-3 text-xs font-semibold text-[#17211B]"
+            className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#E5E7EB] px-3 text-xs font-semibold text-[#17211B]"
           >
             <Languages className="h-4 w-4 text-[#16803C]" />
             {lang === "en" ? "हिंदी" : "English"}
@@ -106,9 +108,7 @@ export default function WelcomePage() {
 
         {/* Six Approved Categories */}
         <section className="mt-8 rounded-xl border border-[#E5E7EB] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-            6 Supported Categories
-          </p>
+          <h2 className="text-base font-semibold">{lang === "hi" ? "काम के प्रकार" : "Types of work"}</h2>
           <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {APPROVED_CATEGORIES.map((cat) => (
               <div
@@ -116,26 +116,26 @@ export default function WelcomePage() {
                 className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white p-2.5 text-xs font-medium text-[#17211B]"
               >
                 <CategoryIcon slug={cat.slug} className="h-4 w-4 shrink-0 text-[#16803C]" />
-                <span className="truncate">{lang === "hi" ? cat.nameHi : cat.nameEn}</span>
+                <span className="min-w-0 break-words">{lang === "hi" ? cat.nameHi : cat.nameEn}</span>
               </div>
             ))}
           </div>
         </section>
 
         {/* Clearly Labelled Demo Quick Sign-in */}
-        <section className="mt-6 rounded-xl border border-[#E5E7EB] bg-white p-4">
+        {demo && <section className="mt-6 rounded-xl border border-[#E5E7EB] bg-white p-4">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wide text-[#16803C]">
-              Quick Demo Access (Local Dev Mode)
+              {lang === "hi" ? "डेमो खाता चुनें" : "Try a demo account"}
             </p>
             <MapPin className="h-4 w-4 text-[#16803C]" />
           </div>
           <p className="mt-1 text-xs text-[#64748B]">
-            Test complete workflows immediately using seeded Delhi & Patna demo accounts.
+            {lang === "hi" ? "कामगार या नियोक्ता के रूप में आज़माएँ।" : "Explore WorkNow as a worker or employer."}
           </p>
 
           {error && (
-            <p className="mt-2 rounded-lg bg-red-50 p-2 text-xs text-red-700">{error}</p>
+            <p role="alert" className="mt-2 rounded-lg bg-red-50 p-2 text-xs text-red-700">{error}</p>
           )}
 
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -147,7 +147,7 @@ export default function WelcomePage() {
             >
               <div>
                 <p className="font-semibold text-[#17211B]">Ramesh Kumar (Worker)</p>
-                <p className="text-[#64748B]">Carpenter • Patna → Delhi</p>
+                <p className="text-[#64748B]">{tr("demoCarpenter")}</p>
               </div>
               <UserCheck className="h-4 w-4 text-[#16803C]" />
             </button>
@@ -160,7 +160,7 @@ export default function WelcomePage() {
             >
               <div>
                 <p className="font-semibold text-[#17211B]">Rajesh Sharma (Employer)</p>
-                <p className="text-[#64748B]">PG Manager • Civil Lines</p>
+                <p className="text-[#64748B]">{tr("demoPg")}</p>
               </div>
               <Briefcase className="h-4 w-4 text-[#16803C]" />
             </button>
@@ -173,7 +173,7 @@ export default function WelcomePage() {
             >
               <div>
                 <p className="font-semibold text-[#17211B]">Anita Verma (Contractor)</p>
-                <p className="text-[#64748B]">Bulk Hiring • 3 Workers</p>
+                <p className="text-[#64748B]">{tr("demoBulk")}</p>
               </div>
               <Briefcase className="h-4 w-4 text-[#16803C]" />
             </button>
@@ -186,17 +186,17 @@ export default function WelcomePage() {
             >
               <div>
                 <p className="font-semibold text-[#17211B]">{tr("adminAccess")}</p>
-                <p className="text-[#64748B]">Protected Ops & Analytics</p>
+                <p className="text-[#64748B]">{tr("demoAdmin")}</p>
               </div>
               <ShieldCheck className="h-4 w-4 text-[#16803C]" />
             </button>
           </div>
-        </section>
+        </section>}
 
         <footer className="mt-6 flex items-center justify-between text-xs text-[#64748B]">
-          <span>Free MVP • No middlemen • Direct Cash/UPI</span>
+          <span>{lang === "hi" ? "सीधा नकद या यूपीआई भुगतान" : "Direct Cash or UPI payments"}</span>
           <Link href="/login?role=admin" className="font-medium text-[#16803C] underline">
-            Admin Login
+            {tr("adminAccess")}
           </Link>
         </footer>
       </div>

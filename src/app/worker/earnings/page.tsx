@@ -1,15 +1,18 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Clock, IndianRupee } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TopUtilityBar, WorkerBottomNav } from "@/components/shared/AppShell";
+import { EarningsCard, MetricCard } from "@/components/worknow-ui/cards";
+import { EmptyState, LoadingState } from "@/components/worknow-ui/primitives";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { useLanguage } from "@/hooks/useLanguage";
 import { workerApi } from "@/services/api";
 import type { EarningsSummary, PaymentTransactionView } from "@/types/domain";
 
 export default function WorkerEarningsPage() {
-  const { tr } = useLanguage();
+  const { lang, tr } = useLanguage();
+  const money = new Intl.NumberFormat(lang === "hi" ? "hi-IN" : "en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
   const [summary, setSummary] = useState<EarningsSummary | null>(null);
   const [transactions, setTransactions] = useState<PaymentTransactionView[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,54 +30,36 @@ export default function WorkerEarningsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white pb-24">
-      <TopUtilityBar title={tr("navEarnings")} subtitle="Confirmed Cash & UPI wage records" />
+    <div className="min-h-screen bg-white pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <TopUtilityBar title={tr("navEarnings")} subtitle={lang === "hi" ? "नकद और यूपीआई से मिली कमाई" : "Confirmed Cash and UPI payments"} />
 
-      <main className="mx-auto max-w-md space-y-4 px-4 py-4">
+      <main className="mx-auto max-w-2xl space-y-5 px-4 py-5 sm:px-6">
         <div className="rounded-xl border border-[#E5E7EB] bg-[#EAF6EC]/60 p-3 text-xs text-[#17211B]">
           {tr("directPaymentNote")}
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             {error}
           </div>
         )}
 
-        {loading || !summary ? (
-          <p className="py-10 text-center text-sm text-[#64748B]">{tr("loading")}</p>
-        ) : (
+        {loading ? (
+          <LoadingState label={tr("loading")} />
+        ) : summary ? (
           <>
-            {/* Confirmed Earnings Grid */}
-            <section className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl border border-[#16803C]/30 bg-[#EAF6EC] p-3">
-                <p className="text-[11px] text-[#64748B]">Today</p>
-                <p className="mt-1 flex items-center text-lg font-bold text-[#16803C]">
-                  <IndianRupee className="h-4 w-4" />
-                  {summary.todayConfirmed}
-                </p>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="col-span-2 sm:col-span-1">
+                <EarningsCard label={tr("todaysEarnings")} amount={money.format(summary.todayConfirmed)} />
               </div>
-              <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
-                <p className="text-[11px] text-[#64748B]">This Week</p>
-                <p className="mt-1 flex items-center text-lg font-bold text-[#17211B]">
-                  <IndianRupee className="h-4 w-4" />
-                  {summary.weekConfirmed}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
-                <p className="text-[11px] text-[#64748B]">This Month</p>
-                <p className="mt-1 flex items-center text-lg font-bold text-[#17211B]">
-                  <IndianRupee className="h-4 w-4" />
-                  {summary.monthConfirmed}
-                </p>
-              </div>
-            </section>
-
+              <MetricCard label={lang === "hi" ? "इस हफ़्ते" : "This week"} value={money.format(summary.weekConfirmed)} />
+              <MetricCard label={lang === "hi" ? "इस महीने" : "This month"} value={money.format(summary.monthConfirmed)} />
+            </dl>
             {/* Strictly Separated Pending & Disputed Amounts */}
             <section className="grid grid-cols-3 gap-2.5 text-xs">
               <div className="rounded-xl border border-[#E5E7EB] p-3">
                 <p className="flex items-center gap-1 text-[#64748B]">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#16803C]" /> Paid Jobs
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#16803C]" /> {lang === "hi" ? "भुगतान हुए काम" : "Paid jobs"}
                 </p>
                 <p className="mt-1 text-base font-bold text-[#17211B]">
                   {summary.completedPaidJobsCount}
@@ -82,18 +67,18 @@ export default function WorkerEarningsPage() {
               </div>
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
                 <p className="flex items-center gap-1 text-amber-800">
-                  <Clock className="h-3.5 w-3.5" /> Pending
+                  <Clock className="h-3.5 w-3.5" /> {tr("pending")}
                 </p>
                 <p className="mt-1 text-base font-bold text-amber-900">
-                  ₹{summary.pendingAmount}
+                  {money.format(summary.pendingAmount)}
                 </p>
               </div>
               <div className="rounded-xl border border-red-200 bg-red-50 p-3">
                 <p className="flex items-center gap-1 text-red-700">
-                  <AlertTriangle className="h-3.5 w-3.5" /> Disputed
+                  <AlertTriangle className="h-3.5 w-3.5" /> {lang === "hi" ? "विवादित" : "Disputed"}
                 </p>
                 <p className="mt-1 text-base font-bold text-red-800">
-                  ₹{summary.disputedAmount}
+                  {money.format(summary.disputedAmount)}
                 </p>
               </div>
             </section>
@@ -101,12 +86,10 @@ export default function WorkerEarningsPage() {
             {/* Transaction History */}
             <section className="space-y-2.5">
               <h2 className="text-sm font-bold text-[#17211B]">
-                Payment History ({transactions.length})
+                {lang === "hi" ? "भुगतान का रिकॉर्ड" : "Payment history"} ({transactions.length})
               </h2>
               {transactions.length === 0 ? (
-                <div className="rounded-xl border border-[#E5E7EB] p-6 text-center text-xs text-[#64748B]">
-                  No completed payment records yet.
-                </div>
+                <EmptyState title={lang === "hi" ? "अभी कोई भुगतान दर्ज नहीं है" : "No payments recorded yet"} />
               ) : (
                 transactions.map((tx) => (
                   <div
@@ -134,7 +117,7 @@ export default function WorkerEarningsPage() {
               )}
             </section>
           </>
-        )}
+        ) : null}
       </main>
 
       <WorkerBottomNav />

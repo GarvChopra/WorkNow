@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { getCategoryLabel } from "@/config/categories";
+import { Button, LoadingState } from "@/components/worknow-ui/primitives";
 import { TopUtilityBar, WorkerBottomNav } from "@/components/shared/AppShell";
 import { StatusBadge, VerificationBadge } from "@/components/shared/StatusBadge";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -74,20 +75,20 @@ export default function WorkerJobDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white pb-24">
-      <TopUtilityBar title="Job Details" subtitle={job?.title} />
+    <div className="min-h-screen bg-white pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <TopUtilityBar title={lang === "hi" ? "काम की जानकारी" : "Job details"} subtitle={job?.title} />
 
-      <main className="mx-auto max-w-md space-y-4 px-4 py-4">
+      <main className="mx-auto max-w-2xl space-y-5 px-4 py-5 sm:px-6">
         <Link
           href="/worker"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64748B]"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#64748B]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Nearby Work
+          {tr("nearbyWork")}
         </Link>
 
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             {error}
           </div>
         )}
@@ -97,9 +98,9 @@ export default function WorkerJobDetailPage() {
           </div>
         )}
 
-        {loading || !job ? (
-          <div className="py-12 text-center text-sm text-[#64748B]">{tr("loading")}</div>
-        ) : (
+        {loading ? (
+          <LoadingState label={tr("loading")} />
+        ) : job ? (
           <>
             {/* Highly Visible Wage & Working Hours Hero */}
             <section className="rounded-xl border border-[#16803C]/30 bg-[#EAF6EC] p-4">
@@ -115,7 +116,7 @@ export default function WorkerJobDetailPage() {
 
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
-                  <p className="text-xs text-[#64748B]">Offered Wage</p>
+                  <p className="text-xs text-[#64748B]">{lang === "hi" ? "मज़दूरी" : "Offered wage"}</p>
                   <p className="mt-0.5 flex items-center text-2xl font-bold text-[#16803C]">
                     <IndianRupee className="h-5 w-5" />
                     {job.wagePerWorker}
@@ -126,9 +127,9 @@ export default function WorkerJobDetailPage() {
                 </div>
 
                 <div className="rounded-xl border border-[#E5E7EB] bg-white p-3">
-                  <p className="text-xs text-[#64748B]">Working Hours</p>
+                  <p className="text-xs text-[#64748B]">{lang === "hi" ? "काम के घंटे" : "Working hours"}</p>
                   <p className="mt-0.5 text-lg font-bold text-[#17211B]">
-                    {job.durationHours} hours
+                    {job.durationHours} {lang === "hi" ? "घंटे" : "hours"}
                   </p>
                   <p className="text-[11px] text-[#64748B]">
                     {job.startDate} • {job.startTime}
@@ -140,13 +141,13 @@ export default function WorkerJobDetailPage() {
             {/* Full Details */}
             <section className="space-y-3 rounded-xl border border-[#E5E7EB] bg-white p-4 text-sm">
               <div>
-                <p className="text-xs font-semibold uppercase text-[#64748B]">Description</p>
+                <p className="text-xs font-semibold uppercase text-[#64748B]">{lang === "hi" ? "काम का विवरण" : "Description"}</p>
                 <p className="mt-1 text-[#17211B]">{job.description}</p>
               </div>
 
               <div className="flex items-center justify-between border-t border-[#E5E7EB] pt-3">
                 <div>
-                  <p className="text-xs text-[#64748B]">Employer</p>
+                  <p className="text-xs text-[#64748B]">{tr("employerRole")}</p>
                   <p className="font-semibold text-[#17211B]">
                     {job.employerBusinessName || job.employerName}
                   </p>
@@ -158,7 +159,7 @@ export default function WorkerJobDetailPage() {
                 <p className="flex items-start gap-2">
                   <MapPin className="h-4 w-4 shrink-0 text-[#16803C]" />
                   <span>
-                    <strong>Approximate Area:</strong> {job.approximateArea} ({job.locality},{" "}
+                    <strong>{lang === "hi" ? "आसपास का इलाका" : "Approximate area"}</strong> {job.approximateArea} ({job.locality},{" "}
                     {job.city})
                     {matchInfo ? ` • ${matchInfo.distanceKm} km away` : ""}
                   </span>
@@ -166,12 +167,12 @@ export default function WorkerJobDetailPage() {
 
                 {job.privateWorksiteAddress ? (
                   <p className="rounded-xl bg-[#EAF6EC] p-2.5 text-[#17211B]">
-                    <strong>Confirmed Worksite Address:</strong> {job.privateWorksiteAddress}
+                    <strong>{lang === "hi" ? "काम का पता" : "Worksite address"}</strong> {job.privateWorksiteAddress}
                   </p>
                 ) : (
                   <p className="flex items-center gap-1.5 rounded-xl bg-slate-50 p-2.5 text-[#64748B]">
                     <Lock className="h-3.5 w-3.5 shrink-0" />
-                    Exact private worksite address is revealed only after employer confirms your booking.
+                    {lang === "hi" ? "बुकिंग की पुष्टि के बाद काम का पूरा पता दिखेगा।" : "The full address appears once the employer confirms your booking."}
                   </p>
                 )}
 
@@ -181,11 +182,11 @@ export default function WorkerJobDetailPage() {
                 </p>
                 <p className="flex items-center gap-2">
                   <Clock className="h-4 w-4 text-[#16803C]" />
-                  Duration: {job.durationHours} hours
+                  Duration: {job.durationHours} {lang === "hi" ? "घंटे" : "hours"}
                 </p>
                 <p className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-[#16803C]" />
-                  Workers needed: {job.workersRequired} ({job.spotsRemaining} spots remaining)
+                  {tr("workersNeeded")} {job.workersRequired} ({job.spotsRemaining} spots remaining)
                 </p>
                 <p className="flex items-start gap-2">
                   <Wrench className="h-4 w-4 shrink-0 text-[#16803C]" />
@@ -210,33 +211,23 @@ export default function WorkerJobDetailPage() {
             {/* Clear Accept / Decline Actions (worker is never forced) */}
             {!myBooking || myBooking.booking.status === "cancelled" ? (
               <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  disabled={acting}
-                  onClick={() => void handleRespond("decline")}
-                  className="h-12 rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#64748B]"
-                >
+                <Button variant="secondary" disabled={acting} onClick={() => void handleRespond("decline")}>
                   {tr("decline")}
-                </button>
-                <button
-                  type="button"
-                  disabled={acting || job.spotsRemaining === 0 || matchInfo?.timingConflict}
-                  onClick={() => void handleRespond("accept")}
-                  className="h-12 rounded-xl bg-[#16803C] text-sm font-bold text-white disabled:opacity-50"
-                >
-                  {acting ? "Submitting..." : tr("acceptWork")}
-                </button>
+                </Button>
+                <Button disabled={acting || job.spotsRemaining === 0 || matchInfo?.timingConflict} onClick={() => void handleRespond("accept")}>
+                  {acting ? tr("loading") : tr("acceptWork")}
+                </Button>
               </div>
             ) : (
               <Link
                 href="/worker/my-work"
                 className="flex h-12 w-full items-center justify-center rounded-xl bg-[#16803C] text-sm font-bold text-white"
               >
-                Manage Booking in My Work
+                {tr("manageMyWork")}
               </Link>
             )}
           </>
-        )}
+        ) : null}
       </main>
 
       <WorkerBottomNav />

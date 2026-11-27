@@ -2,12 +2,17 @@
 
 import { AlertTriangle, CheckCircle2, MapPin, Phone, Play, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useLanguage } from "@/hooks/useLanguage";
+import { EmptyState, LoadingState } from "@/components/worknow-ui/primitives";
+import { useActionDialog } from "@/components/worknow-ui/action-dialog";
 import { TopUtilityBar, WorkerBottomNav } from "@/components/shared/AppShell";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { bookingsApi } from "@/services/api";
 import type { BookingDetailView } from "@/types/domain";
 
 export default function WorkerMyWorkPage() {
+  const { lang, tr } = useLanguage();
+  const { ask, dialog } = useActionDialog();
   const [bookings, setBookings] = useState<BookingDetailView[]>([]);
   const [tab, setTab] = useState<"upcoming" | "active" | "completed">("upcoming");
   const [loading, setLoading] = useState(true);
@@ -59,19 +64,21 @@ export default function WorkerMyWorkPage() {
   const visible = tab === "upcoming" ? upcoming : tab === "active" ? active : completed;
 
   return (
-    <div className="min-h-screen bg-white pb-24">
-      <TopUtilityBar title="My Work" subtitle="Upcoming, active and completed assignments" />
+    <div className="min-h-screen bg-white pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      {dialog}
+      <TopUtilityBar title={tr("navMyWork")} />
 
-      <main className="mx-auto max-w-md space-y-4 px-4 py-4">
+      <main className="mx-auto max-w-2xl space-y-5 px-4 py-5 sm:px-6">
         <div className="grid grid-cols-3 gap-2">
           {[
-            { key: "upcoming", label: `Upcoming (${upcoming.length})` },
-            { key: "active", label: `Active (${active.length})` },
-            { key: "completed", label: `Completed (${completed.length})` },
+            { key: "upcoming", label: `${lang === "hi" ? "आने वाले" : "Upcoming"} (${upcoming.length})` },
+            { key: "active", label: `${lang === "hi" ? "चल रहे" : "Active"} (${active.length})` },
+            { key: "completed", label: `${lang === "hi" ? "पूरे हुए" : "Completed"} (${completed.length})` },
           ].map((item) => (
             <button
               key={item.key}
               type="button"
+              aria-pressed={tab === item.key}
               onClick={() => setTab(item.key as typeof tab)}
               className={`h-11 rounded-xl border text-xs font-semibold ${
                 tab === item.key
@@ -85,17 +92,15 @@ export default function WorkerMyWorkPage() {
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
             {error}
           </div>
         )}
 
         {loading ? (
-          <p className="py-10 text-center text-sm text-[#64748B]">Loading...</p>
+          <LoadingState label={tr("loading")} />
         ) : visible.length === 0 ? (
-          <div className="rounded-xl border border-[#E5E7EB] p-6 text-center text-sm text-[#64748B]">
-            No assignments in this section yet.
-          </div>
+          <EmptyState title={lang === "hi" ? "यहाँ अभी कोई काम नहीं है" : "No assignments in this section"} />
         ) : (
           visible.map((item) => (
             <article
@@ -104,7 +109,7 @@ export default function WorkerMyWorkPage() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-base font-bold text-[#17211B]">{item.job.title}</h3>
+                  <h2 className="break-words text-base font-bold text-[#17211B]">{item.job.title}</h2>
                   <p className="text-xs text-[#64748B]">
                     {item.employer.businessName || item.employer.fullName} • {item.job.startDate}{" "}
                     {item.job.startTime}
@@ -141,9 +146,9 @@ export default function WorkerMyWorkPage() {
                     type="button"
                     disabled={busyId === item.booking.id}
                     onClick={() => void runAction(item.booking.id, { action: "start_work" })}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#16803C] px-3.5 text-xs font-bold text-white"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#16803C] px-3.5 text-xs font-bold text-white"
                   >
-                    <Play className="h-3.5 w-3.5" /> Start Work
+                    <Play className="h-3.5 w-3.5" /> {tr("startWorkLabel")}
                   </button>
                 )}
 
@@ -154,9 +159,9 @@ export default function WorkerMyWorkPage() {
                     onClick={() =>
                       void runAction(item.booking.id, { action: "confirm_completion" })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#16803C] bg-[#EAF6EC] px-3.5 text-xs font-bold text-[#16803C]"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#16803C] bg-[#EAF6EC] px-3.5 text-xs font-bold text-[#16803C]"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Mark Work Completed
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {tr("markWorkCompleted")}
                   </button>
                 )}
 
@@ -170,9 +175,9 @@ export default function WorkerMyWorkPage() {
                         referenceNote: "Received directly by worker",
                       })
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#16803C] px-3.5 text-xs font-bold text-white"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#16803C] px-3.5 text-xs font-bold text-white"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Confirm Payment Received
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {tr("confirmPaymentReceived")}
                   </button>
                 )}
 
@@ -180,8 +185,8 @@ export default function WorkerMyWorkPage() {
                   <button
                     type="button"
                     disabled={busyId === item.booking.id}
-                    onClick={() => {
-                      const reason = window.prompt("Reason for cancelling this booking:");
+                    onClick={async () => {
+                      const reason = (await ask({ title: lang === "hi" ? "बुकिंग रद्द करें" : "Cancel booking", min: 3, max: 240, submit: lang === "hi" ? "बुकिंग रद्द करें" : "Cancel booking" }))?.text;
                       if (reason && reason.trim().length >= 3) {
                         void runAction(item.booking.id, {
                           action: "cancel",
@@ -189,22 +194,20 @@ export default function WorkerMyWorkPage() {
                         });
                       }
                     }}
-                    className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#E5E7EB] px-3 text-xs font-medium text-[#64748B]"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#E5E7EB] px-3 text-xs font-medium text-[#64748B]"
                   >
                     <XCircle className="h-3.5 w-3.5" /> Cancel
                   </button>
                 )}
 
-                {["confirmed", "in_progress", "completed", "payment_pending"].includes(
+                {["confirmed", "in_progress", "completed", "payment_pending", "paid"].includes(
                   item.booking.status
                 ) && (
                   <button
                     type="button"
                     disabled={busyId === item.booking.id}
-                    onClick={() => {
-                      const description = window.prompt(
-                        "Describe the issue (e.g. unpaid wage or unsafe site):"
-                      );
+                    onClick={async () => {
+                      const description = (await ask({ title: lang === "hi" ? "समस्या बताएँ" : "Report an issue", min: 5, max: 500, submit: lang === "hi" ? "रिपोर्ट भेजें" : "Send report" }))?.text;
                       if (description && description.trim().length >= 5) {
                         void runAction(item.booking.id, {
                           action: "dispute",
@@ -213,9 +216,9 @@ export default function WorkerMyWorkPage() {
                         });
                       }
                     }}
-                    className="inline-flex h-10 items-center gap-1 rounded-xl border border-red-200 px-3 text-xs font-medium text-red-700"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-red-200 px-3 text-xs font-medium text-red-700"
                   >
-                    <AlertTriangle className="h-3.5 w-3.5" /> Report Issue
+                    <AlertTriangle className="h-3.5 w-3.5" /> {tr("reportIssue")}
                   </button>
                 )}
               </div>
