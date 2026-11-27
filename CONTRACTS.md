@@ -96,7 +96,7 @@ All authenticated routes read the HttpOnly `worknow_session` cookie (or Supabase
 - `PATCH /api/admin/users/[id]/status`
   - Body: `{ isSuspended: boolean, reason?: string }`
 - `PATCH /api/admin/disputes/[id]`
-  - Body: `{ status: "under_review" | "resolved" | "dismissed", resolutionNotes: string }`
+  - Body: `{ status: "under_review" | "resolved" | "dismissed", resolutionNotes: string, outcome?: "confirm_payment" | "cancel_booking" | "keep_status" }`
 
 ## Client Services & Hooks (For Codex UI Integration)
 - `src/services/api.ts`: `authApi`, `onboardingApi`, `workerApi`, `passportApi`, `jobsApi`, `bookingsApi`, `employerApi`, `notificationsApi`, `adminApi`

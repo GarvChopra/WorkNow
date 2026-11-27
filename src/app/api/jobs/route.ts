@@ -66,7 +66,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireRole(["employer", "admin"]);
+  const auth = await requireRole(["employer"]);
   if (!auth.ok) return auth.response;
 
   try {

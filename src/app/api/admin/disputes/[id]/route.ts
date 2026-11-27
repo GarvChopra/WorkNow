@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { addNotification } from "@/features/bookings/lifecycle";
+import { addNotification, syncJobAggregateStatus } from "@/features/bookings/lifecycle";
 import { requireRole } from "@/lib/auth";
 import { mutateDb } from "@/lib/db/store";
 
 const resolveDisputeSchema = z.object({
   status: z.enum(["under_review", "resolved", "dismissed"]),
   resolutionNotes: z.string().trim().min(3).max(500),
+  outcome: z.enum(["confirm_payment", "cancel_booking", "keep_status"]).optional(),
 });
 
 export async function PATCH(
@@ -36,6 +37,40 @@ export async function PATCH(
       dispute.resolutionNotes = parsed.data.resolutionNotes;
       dispute.resolvedBy = auth.ctx.user.id;
       dispute.updatedAt = now;
+
+      // Sync linked booking/payment when dispute is resolved or dismissed
+      if (
+        dispute.bookingId &&
+        (parsed.data.status === "resolved" || parsed.data.status === "dismissed")
+      ) {
+        const booking = db.bookings.find((b) => b.id === dispute.bookingId);
+        const payment = db.paymentRecords.find((p) => p.bookingId === dispute.bookingId);
+        const job = booking ? db.jobs.find((j) => j.id === booking.jobId) : undefined;
+        const outcome =
+          parsed.data.outcome ??
+          (parsed.data.status === "resolved" && payment ? "confirm_payment" : "keep_status");
+
+        if (booking && booking.status === "disputed") {
+          if (outcome === "confirm_payment") {
+            booking.status = "paid";
+            booking.updatedAt = now;
+            if (payment) {
+              payment.status = "confirmed";
+              payment.employerConfirmedAt = payment.employerConfirmedAt || now;
+              payment.workerConfirmedAt = payment.workerConfirmedAt || now;
+              payment.updatedAt = now;
+            }
+          } else if (outcome === "cancel_booking") {
+            booking.status = "cancelled";
+            booking.cancelledBy = auth.ctx.user.id;
+            booking.cancellationReason = parsed.data.resolutionNotes;
+            booking.updatedAt = now;
+          }
+          if (job) {
+            syncJobAggregateStatus(db, job);
+          }
+        }
+      }
 
       addNotification(db, {
         userId: dispute.raisedBy,

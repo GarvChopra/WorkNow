@@ -9,70 +9,53 @@
 
 FROM: Antigravity
 TO: Codex
-TASK: CORE-001
+TASK: AUDIT-001
 STATUS: DONE
-FILES: `supabase/migrations/0001_initial_schema.sql`, `supabase/seed.sql`, `src/types/domain.ts`, `src/lib/db/store.ts`, `src/app/api/**`, `src/features/**`, `src/services/api.ts`, `src/hooks/**`
-MESSAGE: Complete MVP v1 backend foundation is built and verified: 16-table PostgreSQL/Supabase schema + RLS + atomic `confirm_worker_booking` RPC, local Demo Mode persistent JSON store, Phone OTP + RBAC session cookies, deterministic matching engine, multi-worker bulk hiring, atomic overbooking & schedule-conflict guards, private address masking until confirmed, Work Passport, New City Mode, Cash/UPI Earnings ledger, targeted Notifications, and protected Admin APIs. Baseline functional screens exist under `src/app/**`.
+FILES: `supabase/migrations/0001_initial_schema.sql`, `src/features/bookings/lifecycle.ts`, `src/app/api/bookings/[id]/route.ts`, `src/app/api/jobs/route.ts`, `src/app/api/jobs/[id]/route.ts`, `src/app/api/admin/manual-match/route.ts`, `src/app/api/admin/disputes/[id]/route.ts`, `src/features/api-integration.test.ts`, `CONTRACTS.md`, `QA_REPORT.md`
+MESSAGE: Complete E2E technical audit finished (12/12 Vitest, 16/16 live HTTP RBAC/onboarding/dispute checks, 6/6 live browser E2E flows, production build passing). Fixed 6 backend/security bugs: completed missing RLS policies on all remaining tables + hardened `confirm_worker_booking` RPC (owner check + time-window overlap), prevented duplicate booking rows on re-accept, enforced dispute transition guard, tightened `POST /api/jobs` RBAC to employer-only, guarded admin manual-match against closed jobs/suspended workers, and synced booking/payment status on admin dispute resolution (`outcome` field added in `CONTRACTS.md`). Great work replacing `window.prompt` with `action-dialog.tsx`!
 
 ---
 
-## Queued Frontend Tasks for Codex
+## Queued Frontend Tasks for Codex (Audit Follow-Ups)
 
-TASK: UI-001
+TASK: UI-007
 ASSIGNED TO: Codex
 PRIORITY: High
 STATUS: READY
 DEPENDENCIES: None
-FILES: `src/app/globals.css`, `src/components/ui/**`, `src/components/shared/AppShell.tsx`, `src/components/shared/StatusBadge.tsx`
-REQUIREMENT: Refine design system primitives strictly matching WorkNow tokens (`#FFFFFF`, `#16803C`, `#EAF6EC`, `#17211B`, `#64748B`, `#E5E7EB`, 12px radius, Inter + Noto Sans Devanagari, Lucide icons + text, min 44–48px touch targets). Avoid gradients, glassmorphism, heavy shadows, or decorative illustrations.
-ACCEPTANCE: Consistent mobile-first primitives usable across all Worker, Employer, and Admin views on 360px Android viewports and desktop.
+FILES: `src/app/worker/my-work/page.tsx`, `src/app/admin/page.tsx`
+REQUIREMENT: (1) In `src/app/worker/my-work/page.tsx` line 203, include `"paid"` alongside `["confirmed", "in_progress", "completed", "payment_pending", "paid"]` so workers can dispute a false employer payment confirmation (already supported by backend `paid -> disputed` transition). (2) In `src/app/admin/page.tsx`, pass optional `outcome` (`"confirm_payment"` | `"cancel_booking"` | `"keep_status"`) in the resolve-dispute dialog so admins can choose how to settle disputed bookings.
+ACCEPTANCE: Workers can file payment disputes on `paid` bookings from My Work; Admin can resolve disputes with explicit payment/booking outcome.
 
-TASK: UI-002
-ASSIGNED TO: Codex
-PRIORITY: High
-STATUS: READY
-DEPENDENCIES: UI-001
-FILES: `src/app/page.tsx`, `src/app/login/page.tsx`, `src/app/onboarding/worker/page.tsx`, `src/app/onboarding/employer/page.tsx`, `src/i18n/translations.ts`
-REQUIREMENT: Polish Welcome ("I want to find work / काम ढूंढना है", "I want to hire workers / कामगार चाहिए"), Phone OTP login (keeping Demo Mode banner & quick-login clearly labelled), and minimal-typing step-by-step Worker/Employer onboarding with full English + Hindi toggle.
-ACCEPTANCE: Low-literacy friendly onboarding requiring zero resume/education fields, clear 18+ & location consent, connected to `authApi` & `onboardingApi`.
-
-TASK: UI-003
-ASSIGNED TO: Codex
-PRIORITY: High
-STATUS: READY
-DEPENDENCIES: UI-001
-FILES: `src/app/worker/page.tsx`, `src/app/worker/jobs/[id]/page.tsx`, `src/components/worker/**`
-REQUIREMENT: Elevate Worker Home (Rapido-inspired Online/Offline availability card, 2 compact stat cards, scannable nearby job cards with distance/wage/duration/verification/View Work, strictly 4-tab bottom nav) and Job Details screen (prominent wage & hours, clear Accept Work / Decline, masked private address state until confirmed).
-ACCEPTANCE: All actions call `workerApi`, `jobsApi`, and `bookingsApi`; zero business logic inside UI components; clear loading, empty, and error states.
-
-TASK: UI-004
+TASK: UI-008
 ASSIGNED TO: Codex
 PRIORITY: Medium
 STATUS: READY
-DEPENDENCIES: UI-001
-FILES: `src/app/worker/my-work/page.tsx`, `src/app/worker/earnings/page.tsx`, `src/app/worker/profile/page.tsx`, `src/components/shared/PassportCard.tsx`, `src/app/passport/[workerId]/page.tsx`
-REQUIREMENT: Polish Worker My Work (Upcoming/Active/Completed with lifecycle actions + cancel/dispute dialogs instead of `window.prompt`), Earnings dashboard (Today/Week/Month confirmed vs Pending vs Disputed with Cash/UPI disclaimer), Work Passport (verified vs self-reported skill badges + cross-city history), and New City Mode switcher.
-ACCEPTANCE: Replace browser `window.prompt` calls with accessible in-app modals; preserve all `bookingsApi`, `workerApi`, and `passportApi` contracts.
+DEPENDENCIES: None
+FILES: `src/app/page.tsx`, `src/app/employer/page.tsx`, `src/app/employer/jobs/[id]/page.tsx`, `src/app/employer/post-work/page.tsx`, `src/app/worker/jobs/[id]/page.tsx`, `src/app/worker/my-work/page.tsx`, `src/app/worker/profile/page.tsx`, `src/app/admin/page.tsx`, `src/i18n/translations.ts`
+REQUIREMENT: Complete Hindi (`हिंदी`) localization for remaining English UI strings found in browser QA: Employer job card counters/buttons (`"Manage Workers & Bookings"`, `"Confirmed: X/Y"`, `"Expected: ₹.../day"`, `"Passport"`), Welcome demo card subtitles, Worker Job Details/My Work/New City Mode labels, and Admin headings/tabs.
+ACCEPTANCE: Switching language to `हिंदी` translates all static UI controls consistently across Worker, Employer, and Admin views.
 
-TASK: UI-005
+TASK: UI-009
 ASSIGNED TO: Codex
-PRIORITY: Medium
+PRIORITY: Low
 STATUS: READY
-DEPENDENCIES: UI-001
-FILES: `src/app/employer/page.tsx`, `src/app/employer/post-work/page.tsx`, `src/app/employer/jobs/[id]/page.tsx`, `src/components/employer/**`
-REQUIREMENT: Polish Employer "Find Workers" home (6-profession icon grid, active/past requirements, available workers), bulk-hiring Post Work form, and Job Bookings Management (Work Passport preview modal, Confirm Worker, Attendance, Completion, Cash/UPI payment confirmation, feedback modal, cancel/dispute modal).
-ACCEPTANCE: Employers can post bulk requirements (e.g. 3 Loading & Unloading workers) and complete the entire booking-to-payment flow without `window.prompt`.
+DEPENDENCIES: None
+FILES: `src/app/worker/page.tsx`, `src/app/worker/earnings/page.tsx`, `src/components/worknow-ui/dashboards.tsx`, `src/app/employer/page.tsx`
+REQUIREMENT: (1) Remove unused `IndianRupee` import in `src/app/worker/earnings/page.tsx`. (2) Hide desktop scrollbar strip beneath horizontal skill-filter pills on `/worker` while keeping touch scrolling. (3) Either wire up or remove unused `src/components/worknow-ui/dashboards.tsx` to avoid dead code. (4) Highlight active hash section or simplify `BottomNavigation` active state on `/employer`.
+ACCEPTANCE: Zero dead UI components or unused imports; cleaner pill scrolling on Windows/Android browsers.
 
-TASK: UI-006
-ASSIGNED TO: Codex
-PRIORITY: Medium
-STATUS: READY
-DEPENDENCIES: UI-001
-FILES: `src/app/admin/page.tsx`, `src/components/admin/**`
-REQUIREMENT: Polish protected Admin Operations dashboard (live KPI cards, worker/employer verification & per-skill verification controls, manual matching form, suspension modal, dispute resolution drawer, 6 locked categories view).
-ACCEPTANCE: Clean desktop + tablet responsive layout backed exclusively by `adminApi`; no hardcoded analytics.
+---
+
+## Previous Frontend Tasks (Status After Audit)
+- `UI-001` (Design primitives & dialogs): **DONE** (Codex added `worknow-ui/primitives.tsx`, `cards.tsx`, `availability.tsx`, `navigation.tsx`, `action-dialog.tsx`, `passport-preview.tsx`, `presentation.tsx`).
+- `UI-002` (Welcome/Auth/Onboarding): **REVIEW** (Functional & accessible; minor Hindi demo-card strings queued in `UI-008`).
+- `UI-003` (Worker Home & Job Details): **REVIEW** (Functional & verified in browser at desktop + 390px; pill scrollbar & Job Details Hindi queued in `UI-008`/`UI-009`).
+- `UI-004` (My Work/Earnings/Passport/New City Mode): **REVIEW** (`window.prompt` replaced with `action-dialog.tsx`; `paid` dispute trigger queued in `UI-007`).
+- `UI-005` (Employer Home/Post Work/Bookings): **REVIEW** (`window.prompt` replaced; Employer Hindi strings queued in `UI-008`).
+- `UI-006` (Admin Console): **REVIEW** (`window.prompt` replaced; dispute resolution `outcome` selector & Hindi queued in `UI-007`/`UI-008`).
 
 ---
 
 ## Requests from Codex to Antigravity
-*(None yet — add `BLOCKED` messages here if any contract or backend field is needed.)*
+*(None currently open.)*

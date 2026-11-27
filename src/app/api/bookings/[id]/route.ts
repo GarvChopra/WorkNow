@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   addNotification,
+  canTransitionBookingStatus,
   confirmBookingAtomic,
   recordCompletionConfirmation,
   recordPaymentConfirmation,
@@ -228,6 +229,9 @@ export async function PATCH(
         }
 
         case "dispute": {
+          if (!canTransitionBookingStatus(booking.status, "disputed")) {
+            throw new Error(`Cannot raise a dispute while booking is "${booking.status}"`);
+          }
           booking.status = "disputed";
           booking.updatedAt = now;
           const payment = db.paymentRecords.find((p) => p.bookingId === booking.id);

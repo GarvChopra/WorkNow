@@ -32,6 +32,13 @@ export async function POST(request: Request) {
       const worker = db.workerProfiles.find((w) => w.id === workerId);
       if (!job) throw new Error("Job not found");
       if (!worker) throw new Error("Worker not found");
+      const workerUser = db.users.find((u) => u.id === worker.userId);
+      if (workerUser?.isSuspended) {
+        throw new Error("Cannot match a suspended worker");
+      }
+      if (!["open", "partially_filled"].includes(job.status)) {
+        throw new Error(`Job is not open for matching (status: ${job.status})`);
+      }
 
       const now = new Date().toISOString();
       if (!autoConfirm) {

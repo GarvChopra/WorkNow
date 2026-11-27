@@ -118,4 +118,32 @@ describe("WorkNow Privacy, Bulk Hiring, Schedule Conflicts & New City Mode", () 
     recordPaymentConfirmation(db, b2.id, "employer", { method: "upi" });
     expect(job.status).toBe("completed");
   });
+
+  it("reuses cancelled booking row when a worker re-accepts the same job without duplicating rows", () => {
+    const db = createInitialSeedDatabase();
+    const b1 = acceptJobAsWorker(db, "worker-ramesh", "job-del-furniture");
+    b1.status = "cancelled";
+    b1.cancelledBy = "user-worker-ramesh";
+
+    const countBefore = db.bookings.length;
+    const b2 = acceptJobAsWorker(db, "worker-ramesh", "job-del-furniture");
+    expect(b2.id).toBe(b1.id);
+    expect(b2.status).toBe("accepted");
+    expect(db.bookings.length).toBe(countBefore);
+  });
+
+  it("blocks suspended workers from accepting work and allows non-overlapping same-day jobs", () => {
+    const db = createInitialSeedDatabase();
+    const rameshUser = db.users.find((u) => u.id === "user-worker-ramesh")!;
+    rameshUser.isSuspended = true;
+    expect(() => acceptJobAsWorker(db, "worker-ramesh", "job-del-furniture")).toThrow(
+      /Suspended/i
+    );
+    rameshUser.isSuspended = false;
+
+    // Today Ramesh already has job-del-past-today (08:30, 3h -> ends 11:30, paid).
+    // job-del-furniture is today 14:00 (3h) -> does NOT overlap, should succeed!
+    const b = acceptJobAsWorker(db, "worker-ramesh", "job-del-furniture");
+    expect(b.status).toBe("accepted");
+  });
 });

@@ -38,9 +38,10 @@ export async function GET(
       db.bookings,
       db.jobs
     );
-    const myBookingRaw = db.bookings.find(
-      (b) => b.jobId === job.id && b.workerId === worker.id
-    );
+    const myBookingRaw =
+      db.bookings.find(
+        (b) => b.jobId === job.id && b.workerId === worker.id && b.status !== "cancelled"
+      ) ?? db.bookings.find((b) => b.jobId === job.id && b.workerId === worker.id);
     const myOffer = db.jobOffers.find(
       (o) => o.jobId === job.id && o.workerId === worker.id
     );
@@ -98,6 +99,9 @@ export async function PATCH(
         job.employerId !== auth.ctx.employerProfile?.id
       ) {
         throw new Error("You can only cancel your own work requirements");
+      }
+      if (["completed", "cancelled"].includes(job.status)) {
+        throw new Error(`Cannot cancel a job that is already ${job.status}`);
       }
 
       const now = new Date().toISOString();

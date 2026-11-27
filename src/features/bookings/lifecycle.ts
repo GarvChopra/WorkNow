@@ -121,10 +121,16 @@ export function acceptJobAsWorker(
     throw new Error("All required worker slots for this job are already filled");
   }
 
-  const existingBooking = db.bookings.find(
+  const worker = db.workerProfiles.find((w) => w.id === workerId);
+  const workerUser = worker ? db.users.find((u) => u.id === worker.userId) : undefined;
+  if (workerUser?.isSuspended) {
+    throw new Error("Suspended worker accounts cannot accept work");
+  }
+
+  const existingActiveBooking = db.bookings.find(
     (b) => b.jobId === job.id && b.workerId === workerId && b.status !== "cancelled"
   );
-  if (existingBooking) {
+  if (existingActiveBooking) {
     throw new Error("You have already accepted this job");
   }
 
@@ -135,17 +141,31 @@ export function acceptJobAsWorker(
   }
 
   const now = new Date().toISOString();
-  const booking: Booking = {
-    id: generateId("booking"),
-    jobId: job.id,
-    workerId,
-    employerId: job.employerId,
-    agreedWage: job.wagePerWorker,
-    status: "accepted",
-    createdAt: now,
-    updatedAt: now,
-  };
-  db.bookings.unshift(booking);
+  // Reuse previously cancelled row for (jobId, workerId) to stay consistent with PostgreSQL UNIQUE(job_id, worker_id)
+  const previousCancelled = db.bookings.find(
+    (b) => b.jobId === job.id && b.workerId === workerId && b.status === "cancelled"
+  );
+  let booking: Booking;
+  if (previousCancelled) {
+    previousCancelled.status = "accepted";
+    previousCancelled.agreedWage = job.wagePerWorker;
+    previousCancelled.cancelledBy = undefined;
+    previousCancelled.cancellationReason = undefined;
+    previousCancelled.updatedAt = now;
+    booking = previousCancelled;
+  } else {
+    booking = {
+      id: generateId("booking"),
+      jobId: job.id,
+      workerId,
+      employerId: job.employerId,
+      agreedWage: job.wagePerWorker,
+      status: "accepted",
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.bookings.unshift(booking);
+  }
 
   // Update offer if one existed
   const offer = db.jobOffers.find((o) => o.jobId === job.id && o.workerId === workerId);
@@ -168,8 +188,6 @@ export function acceptJobAsWorker(
 
   // Notify employer
   const employer = db.employerProfiles.find((e) => e.id === job.employerId);
-  const worker = db.workerProfiles.find((w) => w.id === workerId);
-  const workerUser = worker ? db.users.find((u) => u.id === worker.userId) : undefined;
   if (employer) {
     addNotification(db, {
       userId: employer.userId,

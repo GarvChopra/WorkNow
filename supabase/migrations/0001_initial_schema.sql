@@ -341,7 +341,7 @@ create table public.disputes (
 );
 
 -- ============================================================================
--- ATOMIC BOOKING CONFIRMATION RPC (Prevents overbooking & schedule overlap)
+-- ATOMIC BOOKING CONFIRMATION RPC (Prevents overbooking, unauthorized confirm & schedule overlap)
 -- ============================================================================
 create or replace function public.confirm_worker_booking(p_booking_id uuid, p_employer_user_id uuid)
 returns public.bookings
@@ -351,8 +351,11 @@ as $$
 declare
   v_booking public.bookings;
   v_job public.jobs;
+  v_is_authorized boolean;
   v_confirmed_count int;
   v_overlap_count int;
+  v_job_start_min int;
+  v_job_end_min int;
 begin
   select * into v_booking from public.bookings where id = p_booking_id for update;
   if not found then
@@ -360,8 +363,27 @@ begin
   end if;
 
   select * into v_job from public.jobs where id = v_booking.job_id for update;
+
+  -- Authorization check: caller must own the job's employer profile or be an active admin
+  select exists (
+    select 1 from public.employer_profiles ep
+    join public.users u on u.id = ep.user_id
+    where ep.id = v_job.employer_id and ep.user_id = p_employer_user_id and u.is_suspended = false
+  ) or exists (
+    select 1 from public.users u
+    where u.id = p_employer_user_id and u.role = 'admin' and u.is_suspended = false
+  ) into v_is_authorized;
+
+  if not v_is_authorized then
+    raise exception 'Unauthorized to confirm this booking';
+  end if;
+
   if v_booking.status <> 'accepted' then
     raise exception 'Booking must be in accepted status to confirm';
+  end if;
+
+  if v_job.status = 'cancelled' then
+    raise exception 'Cannot confirm booking for a cancelled job';
   end if;
 
   select count(*) into v_confirmed_count
@@ -373,16 +395,24 @@ begin
     raise exception 'Job worker quota already filled';
   end if;
 
+  -- Exact same-day time-window overlap check (not just same calendar date)
+  v_job_start_min := extract(hour from v_job.start_time)::int * 60 + extract(minute from v_job.start_time)::int;
+  v_job_end_min := v_job_start_min + ceil(v_job.duration_hours * 60)::int;
+
   select count(*) into v_overlap_count
   from public.bookings b
   join public.jobs j on j.id = b.job_id
   where b.worker_id = v_booking.worker_id
     and b.id <> v_booking.id
     and b.status in ('confirmed', 'in_progress')
-    and j.start_date = v_job.start_date;
+    and j.start_date = v_job.start_date
+    and (extract(hour from j.start_time)::int * 60 + extract(minute from j.start_time)::int) < v_job_end_min
+    and v_job_start_min < (
+      extract(hour from j.start_time)::int * 60 + extract(minute from j.start_time)::int + ceil(j.duration_hours * 60)::int
+    );
 
   if v_overlap_count > 0 then
-    raise exception 'Worker already has a confirmed assignment on this date';
+    raise exception 'Worker already has an overlapping confirmed assignment';
   end if;
 
   update public.bookings
@@ -474,3 +504,131 @@ create policy "disputes_participant_or_admin" on public.disputes
     exists (select 1 from public.users u where u.id in (raised_by, target_user_id) and u.auth_user_id = auth.uid())
     or public.is_admin()
   );
+
+create policy "disputes_insert_self" on public.disputes
+  for insert with check (
+    exists (select 1 from public.users u where u.id = raised_by and u.auth_user_id = auth.uid())
+  );
+
+create policy "disputes_update_admin" on public.disputes
+  for update using (public.is_admin());
+
+-- Worker skills & availability: authenticated read, owner or admin write
+create policy "worker_skills_read_auth" on public.worker_skills
+  for select using (auth.uid() is not null);
+
+create policy "worker_skills_write_owner_or_admin" on public.worker_skills
+  for all using (
+    exists (
+      select 1 from public.worker_profiles wp
+      join public.users u on u.id = wp.user_id
+      where wp.id = worker_id and u.auth_user_id = auth.uid()
+    ) or public.is_admin()
+  );
+
+create policy "worker_availability_read_auth" on public.worker_availability
+  for select using (auth.uid() is not null);
+
+create policy "worker_availability_write_owner_or_admin" on public.worker_availability
+  for all using (
+    exists (
+      select 1 from public.worker_profiles wp
+      join public.users u on u.id = wp.user_id
+      where wp.id = worker_id and u.auth_user_id = auth.uid()
+    ) or public.is_admin()
+  );
+
+-- Jobs: authenticated read (private address still masked in API layer), employer owner or admin write
+create policy "jobs_read_auth" on public.jobs
+  for select using (auth.uid() is not null);
+
+create policy "jobs_write_employer_or_admin" on public.jobs
+  for all using (
+    exists (
+      select 1 from public.employer_profiles ep
+      join public.users u on u.id = ep.user_id
+      where ep.id = employer_id and u.auth_user_id = auth.uid()
+    ) or public.is_admin()
+  );
+
+-- Job offers: recipient worker, job employer, or admin
+create policy "job_offers_participant_or_admin" on public.job_offers
+  for all using (
+    exists (
+      select 1 from public.worker_profiles wp
+      join public.users u on u.id = wp.user_id
+      where wp.id = worker_id and u.auth_user_id = auth.uid()
+    )
+    or exists (
+      select 1 from public.jobs j
+      join public.employer_profiles ep on ep.id = j.employer_id
+      join public.users u on u.id = ep.user_id
+      where j.id = job_id and u.auth_user_id = auth.uid()
+    )
+    or public.is_admin()
+  );
+
+-- Bookings, Attendance, Payments: strictly participant worker, participant employer, or admin
+create policy "bookings_participant_or_admin" on public.bookings
+  for all using (
+    exists (
+      select 1 from public.worker_profiles wp
+      join public.users u on u.id = wp.user_id
+      where wp.id = worker_id and u.auth_user_id = auth.uid()
+    )
+    or exists (
+      select 1 from public.employer_profiles ep
+      join public.users u on u.id = ep.user_id
+      where ep.id = employer_id and u.auth_user_id = auth.uid()
+    )
+    or public.is_admin()
+  );
+
+create policy "attendance_participant_or_admin" on public.attendance
+  for all using (
+    exists (
+      select 1 from public.bookings b
+      left join public.worker_profiles wp on wp.id = b.worker_id
+      left join public.employer_profiles ep on ep.id = b.employer_id
+      join public.users u on u.id in (wp.user_id, ep.user_id)
+      where b.id = booking_id and u.auth_user_id = auth.uid()
+    ) or public.is_admin()
+  );
+
+create policy "payment_records_participant_or_admin" on public.payment_records
+  for all using (
+    exists (
+      select 1 from public.worker_profiles wp
+      join public.users u on u.id = wp.user_id
+      where wp.id = worker_id and u.auth_user_id = auth.uid()
+    )
+    or exists (
+      select 1 from public.employer_profiles ep
+      join public.users u on u.id = ep.user_id
+      where ep.id = employer_id and u.auth_user_id = auth.uid()
+    )
+    or public.is_admin()
+  );
+
+-- Reviews: authenticated read for Work Passport, employer participant or admin write
+create policy "reviews_read_auth" on public.reviews
+  for select using (auth.uid() is not null);
+
+create policy "reviews_write_employer_or_admin" on public.reviews
+  for all using (
+    exists (
+      select 1 from public.employer_profiles ep
+      join public.users u on u.id = ep.user_id
+      where ep.id = employer_id and u.auth_user_id = auth.uid()
+    ) or public.is_admin()
+  );
+
+-- Verification records: subject user or admin read, admin write only
+create policy "verification_records_read_subject_or_admin" on public.verification_records
+  for select using (
+    exists (select 1 from public.users u where u.id = subject_user_id and u.auth_user_id = auth.uid())
+    or public.is_admin()
+  );
+
+create policy "verification_records_write_admin" on public.verification_records
+  for all using (public.is_admin());
